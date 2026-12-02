@@ -19,7 +19,7 @@
 
 ### [T2] Rust pinned tunnel for desktop and Android
 - **ID**: T2
-- **Status**: Review
+- **Status**: Completed
 - **Started**: 2026-12-02
 - **Priority**: High
 - **Owner**: Agent
@@ -27,9 +27,10 @@
 - **Acceptance**:
   - [x] Fingerprint parsing and mismatch rejection are unit tested
   - [x] Works on Android (loopback cleartext allowed only for 127.0.0.1)
-  - [ ] Windows compilation is validated by CI
+  - [x] Windows compilation is validated by CI
 - **Depends on**: T1
-- **Summary**: Added rustls pinning, a TLS handshake test, path-gated loopback WebSocket, and Android build.
+- **Completed**: 2026-12-02
+- **Summary**: Added rustls pinning, a TLS handshake accept/reject test, a path-gated loopback WebSocket, and passed Linux/Windows/Android builds.
 
 ### [T3] Multi-screen viewer and input UX
 - **ID**: T3
@@ -48,17 +49,18 @@
 
 ### [T4] Android and Windows build pipelines
 - **ID**: T4
-- **Status**: In Progress
+- **Status**: Completed
 - **Started**: 2026-12-02
 - **Priority**: High
 - **Owner**: Agent
 - **Description**: Local Android debug APK build plus GitHub Actions jobs for tests, Android and unsigned Windows NSIS.
 - **Acceptance**:
   - [x] Android debug APK builds locally
-  - [ ] Windows job builds an installer on GitHub
+  - [x] Windows job builds an installer on GitHub
   - [x] CI runs unit tests and static frontend build
 - **Depends on**: T2, T3
-- **Summary**: Local APK produced at `src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`; Windows/Android workflows prepared.
+- **Completed**: 2026-12-02
+- **Summary**: GitHub run 46833280712 passed web, Rust, Android and Windows jobs. Local and CI APKs: `app-universal-debug.apk`; Windows installer: `DLink_0.1.0_x64-setup.exe`.
 
 ### [T5] Documentation and verification report
 - **ID**: T5

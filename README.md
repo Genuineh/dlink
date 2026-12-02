@@ -1,5 +1,7 @@
 # DLink
 
+[![Verify](https://github.com/Genuineh/dlink/actions/workflows/ci.yml/badge.svg)](https://github.com/Genuineh/dlink/actions/workflows/ci.yml)
+
 本机优先的多屏 VNC 控制台：Tauri 2 + Next.js + noVNC，运行于 Windows 与 Android。
 面向 niri + wayvnc 的多输出工作流，也适用于任何提供 VNC 的主机。
 

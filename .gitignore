@@ -30,4 +30,5 @@ out/
 src-tauri/gen/schemas/
 gateway/.state/
 .pnpm-store/
+dist/
 
