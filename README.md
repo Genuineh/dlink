@@ -15,8 +15,12 @@
 pnpm install
 
 # 每个物理输出一个 wayvnc，只监听回环
-wayvnc --output=HDMI-A-1 127.0.0.1 5901
-wayvnc --output=HDMI-A-2 127.0.0.1 5902
+# ~/.config/wayvnc/hdmi-a-2.conf:
+#   address=127.0.0.1
+#   port=5902
+#   enable_auth=false
+wayvnc -C ~/.config/wayvnc/local.conf
+wayvnc -C ~/.config/wayvnc/hdmi-a-2.conf -o HDMI-A-2
 
 # 生成 TLS 证书、访问账号、配对和画面路由
 pnpm gateway:setup -- \
