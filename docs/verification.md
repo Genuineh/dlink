@@ -2,6 +2,17 @@
 
 Date: 2026-12-02
 
+## GitHub Actions
+
+Run 46851878917 (commit 59a0889) passed all jobs:
+
+- Web and gateway: tests, typecheck, static export
+- Rust tunnel: fmt, clippy, tests
+- Android: clean debug APK artifact
+- Windows: unsigned NSIS installer artifact
+
+Run: <https://github.com/Genuineh/dlink/actions/runs/46851878917>
+
 ## Local checks
 
 | Command | Result |
@@ -66,6 +77,12 @@ Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
 - debug-signed; release signing still needs a keystore
 - local artifact: `dist/android/app-universal-debug.apk`
 - sha256: `b9f2d39f2d700ecb6935a9772ebb9b5bf34db36c804f1b634ab581f2ea56518d`
+
+## Windows artifact
+
+- `dist/windows/DLink_0.1.0_x64-setup.exe` (from CI run 46851878917)
+- sha256: `82983923376fe79222f0a4a09f29086ae8b8534be592c955bca8b1fe692e8c5f`
+- unsigned; SmartScreen will warn
 
 ## Remaining gaps
 
