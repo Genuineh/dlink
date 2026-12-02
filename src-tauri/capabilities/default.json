@@ -1,0 +1,10 @@
+{
+  "identifier": "main-capability",
+  "description": "Main DLink window: native secure tunnel and fullscreen controls.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-fullscreen"
+  ]
+}

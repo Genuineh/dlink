@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121a1d"/>
+      <stop offset="1" stop-color="#070a0c"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8f5da"/>
+      <stop offset="1" stop-color="#5fbd9c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="none" stroke="#26343a" stroke-width="8"/>
+  <rect x="206" y="274" width="472" height="330" rx="42" fill="none" stroke="#5fbd9c" stroke-width="26" opacity="0.55"/>
+  <rect x="344" y="424" width="474" height="330" rx="42" fill="url(#screen)"/>
+  <rect x="380" y="460" width="402" height="222" rx="20" fill="#0a1013"/>
+  <path d="M380 700h402" stroke="#0a1013" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="807" cy="225" r="26" fill="#b8f5da"/>
+  <circle cx="807" cy="225" r="58" fill="none" stroke="#b8f5da" stroke-width="8" opacity="0.35"/>
+</svg>

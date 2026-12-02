@@ -1,0 +1,99 @@
+# DLink TODO
+
+## Current Priorities
+
+### [T1] Secure gateway and pairing format
+- **ID**: T1
+- **Status**: Completed
+- **Started**: 2026-12-02
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: TLS gateway that proxies approved loopback VNC ports, persists route tokens, and emits a fingerprint-pinned pairing document.
+- **Acceptance**:
+  - [x] Gateway refuses plaintext and arbitrary upstream hosts
+  - [x] Paired routes survive restart via a mode-0600 state file
+  - [x] Node tests cover pairing parsing and live WSS proxying
+- **Related**: `docs/decisions/0001-vnc-client-architecture.md`
+- **Completed**: 2026-12-02
+- **Summary**: Added `gateway/setup.mjs`, `gateway/server.mjs`, pairing validation, mode-0600 state, and a live TLS proxy integration test.
+
+### [T2] Rust pinned tunnel for desktop and Android
+- **ID**: T2
+- **Status**: Review
+- **Started**: 2026-12-02
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Tauri command that connects to the gateway with a pinned SHA-256 certificate and exposes a loopback WebSocket for noVNC.
+- **Acceptance**:
+  - [x] Fingerprint parsing and mismatch rejection are unit tested
+  - [x] Works on Android (loopback cleartext allowed only for 127.0.0.1)
+  - [ ] Windows compilation is validated by CI
+- **Depends on**: T1
+- **Summary**: Added rustls pinning, a TLS handshake test, path-gated loopback WebSocket, and Android build.
+
+### [T3] Multi-screen viewer and input UX
+- **ID**: T3
+- **Status**: Completed
+- **Started**: 2026-12-02
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Dashboard, wall layouts, per-pane RFB lifecycle, sticky-modifier PC keyboard, niri shortcut ribbon, clipboard and text input.
+- **Acceptance**:
+  - [x] Up to four panes connect independently and reconnect
+  - [x] Virtual keyboard supports chords, repeat, and focused/broadcast routing
+  - [x] niri `Mod` shortcuts are discoverable and send Super by default
+- **Depends on**: T1
+- **Completed**: 2026-12-02
+- **Summary**: Verified two live noVNC panes over the TLS gateway, sticky Mod+A through the virtual keyboard in Xvnc (`Super_L` press/release), and responsive mobile layouts.
+
+### [T4] Android and Windows build pipelines
+- **ID**: T4
+- **Status**: In Progress
+- **Started**: 2026-12-02
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Local Android debug APK build plus GitHub Actions jobs for tests, Android and unsigned Windows NSIS.
+- **Acceptance**:
+  - [x] Android debug APK builds locally
+  - [ ] Windows job builds an installer on GitHub
+  - [x] CI runs unit tests and static frontend build
+- **Depends on**: T2, T3
+- **Summary**: Local APK produced at `src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`; Windows/Android workflows prepared.
+
+### [T5] Documentation and verification report
+- **ID**: T5
+- **Status**: Completed
+- **Started**: 2026-12-02
+- **Priority**: Medium
+- **Owner**: Agent
+- **Description**: Setup, security model, niri/wayvnc multi-output guide and build instructions.
+- **Acceptance**:
+  - [x] README covers gateway setup, pairing, Android and Windows
+  - [x] Security limits and Windows `Mod` tradeoff are explicit
+- **Depends on**: T4
+- **Completed**: 2026-12-02
+- **Summary**: Added `README.md`, ADR, TODO and `docs/verification.md`.
+
+## Backlog
+
+### [T6] QR pairing and certificate rotation
+- **ID**: T6
+- **Status**: Pending
+- **Priority**: Low
+- **Owner**: Agent
+- **Description**: Scan pairing QR on Android; rotate gateway tokens without re-pairing every screen.
+- **Acceptance**:
+  - [ ] Camera pairing imports the same pairing document
+  - [ ] Token rotation preserves screen labels and pins
+
+### [T7] Detached pane windows
+- **ID**: T7
+- **Status**: Pending
+- **Priority**: Low
+- **Owner**: Agent
+- **Description**: Pop one wall pane into a second native window placed on another local monitor.
+- **Acceptance**:
+  - [ ] Desktop-only detach keeps an independent RFB session
+  - [ ] Closing the detached window does not close the main wall
+
+## Completed
