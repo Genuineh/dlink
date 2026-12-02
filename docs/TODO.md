@@ -60,7 +60,7 @@
   - [x] CI runs unit tests and static frontend build
 - **Depends on**: T2, T3
 - **Completed**: 2026-12-02
-- **Summary**: GitHub run 46833280712 passed web, Rust, Android and Windows jobs. Local and CI APKs: `app-universal-debug.apk`; Windows installer: `DLink_0.1.0_x64-setup.exe`.
+- **Summary**: GitHub run 46833280712 passed web, Rust, Android and Windows jobs. APK installed and verified on a real V2502A / Android 16 device (TLS tunnel connected, virtual Mod+A and physical A reached Xvnc, back navigation worked). Windows installer: `DLink_0.1.0_x64-setup.exe`.
 
 ### [T5] Documentation and verification report
 - **ID**: T5

@@ -55,6 +55,27 @@ gateway, Chrome with certificate errors ignored for the self-signed test gateway
   in reverse release order.
 - No browser console errors in the final run (favicon added).
 
+## Real Android device test
+
+Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
+
+- APK installed successfully with `adb install -r`.
+- Tauri app launched into the dashboard; safe-area insets kept the top bar and
+  bottom dock clear of system bars.
+- A test profile was loaded and the real Tauri Rust tunnel connected to the TLS
+  gateway through `adb reverse` (test-only transport; production uses LAN).
+- Pane reached `已连接`; noVNC canvas was live and reported zero console errors.
+- Virtual keyboard rendered 51 keys at 369 CSS px viewport width.
+- Tapping sticky `Mod`, then `A`, produced real X11 events in `xev`:
+  `Super_L` press, `a` press/release, `Super_L` release.
+- A physical-keyboard `A` injected through Android (`keyevent 29`) also reached
+  Xvnc as `a` press/release.
+- Android back returned from the viewer to the dashboard without killing the app.
+- Test profile data was cleared from the app after verification.
+
+Android hardware Meta combinations can be intercepted by the OS; the in-app
+virtual `Mod` and niri shortcut ribbon were verified and do not depend on it.
+
 ## Android artifact details
 
 - package `io.github.genuineh.dlink`
@@ -62,14 +83,11 @@ gateway, Chrome with certificate errors ignored for the self-signed test gateway
 - `INTERNET`, `VIBRATE`, `ACCESS_LOCAL_NETWORK`
 - `networkSecurityConfig` present; cleartext is limited to loopback in release
 
-The attached physical Android device was locked at the keyguard, so the APK was
-not launched on-device. UI behavior was exercised with mobile Chrome emulation
-instead. Android runtime remains the main unverified platform.
-
 ## Remaining gaps
 
-- On-device Android launch/input test (requires an unlocked device or emulator
-  matching the built ABI).
 - Windows installer is unsigned, so SmartScreen will warn until code signing is
   configured.
+- Android artifact is debug-signed; production needs a release keystore.
+- Physical Android Meta combinations may be swallowed by the system; use the
+  verified virtual Mod key or remap niri Mod to Alt.
 - No QR pairing or detached second-window panes yet (backlog T6/T7).
