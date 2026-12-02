@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type RFB from '@novnc/novnc';
 import { KEYS, chordStrokes, textKeys } from '../lib/keys';
-import { QUALITY_PRESETS, type ScreenProfile, type Settings } from '../lib/model';
+import { QUALITY_PRESETS, type RuntimeScreen, type Settings } from '../lib/model';
 import { clearCredentials, getCredentials, setCredentials } from '../lib/session';
 import { delay, errorMessage, localWsUrl } from '../lib/transport';
 import { Icon } from './Icon';
@@ -22,7 +22,8 @@ export interface PaneHandle {
 }
 
 interface PaneProps {
-  profile: ScreenProfile;
+  screen: RuntimeScreen;
+  gateway?: { username: string; password: string };
   settings: Settings;
   focused: boolean;
   onFocus: (id: string) => void;
@@ -38,7 +39,7 @@ const STATUS_TEXT: Record<PaneStatus, string> = {
   error: '连接失败',
 };
 
-export function Pane({ profile, settings, focused, onFocus, onStatus, register }: PaneProps) {
+export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, register }: PaneProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const rfbRef = useRef<RFB | null>(null);
   const clipboardRef = useRef('');
@@ -53,15 +54,15 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
   const [status, setStatus] = useState<PaneStatus>('connecting');
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
-  const [username, setUsername] = useState(profile.vncUsername ?? '');
+  const [username, setUsername] = useState(screen.vncUsername ?? '');
   const [password, setPassword] = useState('');
   const [desktopName, setDesktopName] = useState('');
 
   statusRef.current = status;
 
   useEffect(() => {
-    callbacks.current.onStatus(profile.id, status);
-  }, [profile.id, status]);
+    callbacks.current.onStatus(screen.id, status);
+  }, [screen.id, status]);
 
   useEffect(() => {
     const container = surfaceRef.current;
@@ -75,12 +76,17 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
 
     const connect = async () => {
       try {
-        const url = await localWsUrl(profile);
+        const url = await localWsUrl({
+          url: screen.url,
+          fingerprint: screen.fingerprint,
+          username: gateway?.username,
+          password: gateway?.password,
+        });
         if (cancelled) return;
         const { default: RFBClass } = await import('@novnc/novnc');
         if (cancelled) return;
 
-        const stored = getCredentials(profile.id);
+        const stored = getCredentials(screen.id);
         const options: {
           shared: boolean;
           credentials?: { username?: string; password: string };
@@ -126,7 +132,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
         });
         rfb.addEventListener('securityfailure', (event) => {
           if (cancelled) return;
-          clearCredentials(profile.id);
+          clearCredentials(screen.id);
           setNeedsAuth(false);
           setPassword('');
           setStatus('error');
@@ -182,7 +188,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
             return statusRef.current === 'connected';
           },
         };
-        callbacks.current.register(profile.id, handle);
+        callbacks.current.register(screen.id, handle);
       } catch (cause) {
         if (cancelled) return;
         setStatus('error');
@@ -195,7 +201,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
     return () => {
       cancelled = true;
       window.clearTimeout(retryTimer);
-      callbacks.current.register(profile.id, null);
+      callbacks.current.register(screen.id, null);
       const connection = rfb;
       rfb = null;
       rfbRef.current = null;
@@ -208,7 +214,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
       }
       if (container) container.replaceChildren();
     };
-  }, [attempt, profile.id, profile.url, profile.fingerprint, profile.vncUsername]);
+  }, [attempt, screen.id, screen.url, screen.fingerprint, screen.vncUsername, gateway?.username, gateway?.password]);
 
   useEffect(() => {
     const rfb = rfbRef.current;
@@ -231,14 +237,14 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
   }, [settings.dotCursor]);
 
   const focusPane = () => {
-    callbacks.current.onFocus(profile.id);
+    callbacks.current.onFocus(screen.id);
     rfbRef.current?.focus({ preventScroll: true });
   };
 
   const submitCredentials = (event: React.FormEvent) => {
     event.preventDefault();
     const cleanUsername = username.trim();
-    setCredentials(profile.id, { ...(cleanUsername ? { username: cleanUsername } : {}), password });
+    setCredentials(screen.id, { ...(cleanUsername ? { username: cleanUsername } : {}), password });
     setNeedsAuth(false);
     setStatus('connecting');
     setError('');
@@ -249,7 +255,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
   };
 
   return (
-    <section className={`pane${focused ? ' is-focused' : ''}`} aria-label={profile.name}>
+    <section className={`pane${focused ? ' is-focused' : ''}`} aria-label={screen.name}>
       <div
         ref={surfaceRef}
         className={`pane-surface ${settings.scaleMode === 'actual' ? 'is-actual' : 'is-fit'}`}
@@ -257,7 +263,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
       />
       <div className="pane-label">
         <span className={`status-dot status-${status}`} />
-        <span className="pane-name">{profile.name}</span>
+        <span className="pane-name">{screen.name}</span>
         <span className="pane-state">{STATUS_TEXT[status]}</span>
         {focused ? <span className="focus-flag">键盘目标</span> : null}
       </div>
@@ -276,7 +282,7 @@ export function Pane({ profile, settings, focused, onFocus, onStatus, register }
           <div className="auth-badge">
             <Icon name="lock" size={15} /> VNC 认证
           </div>
-          <h3>{profile.name}</h3>
+          <h3>{screen.name}</h3>
           <p>密码仅保存在本次应用会话内存中。</p>
           <label>
             用户名（可选）

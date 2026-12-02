@@ -76,6 +76,39 @@
 - **Completed**: 2026-12-02
 - **Summary**: Added `README.md`, ADR, TODO and `docs/verification.md`.
 
+
+### [T8] Simple gateway access and Rust discovery
+- **ID**: T8
+- **Status**: Completed
+- **Started**: 2026-12-02
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Replace pairing-first setup with a gateway access account: IP + user + password, `/api/info`, Basic-auth simple WSS paths, TOFU certificate pinning, and Rust discovery/auth commands.
+- **Acceptance**:
+  - [x] `/api/info` lists screens without exposing ports
+  - [x] Simple WSS routes require Basic auth; wrong credentials fail and are rate limited
+  - [x] Rust discovers the gateway, pins its certificate, verifies access, and injects auth without exposing it to the WebView
+  - [x] Pairing token routes remain functional
+- **Related**: `docs/decisions/0002-simple-gateway-login.md`
+- **Completed**: 2026-12-02
+- **Summary**: Added scrypt access accounts, `access.txt`, info/auth endpoints, per-screen simple paths, Rust `discover_gateway`/`verify_gateway_access`, and auth-aware tunnels. Node and Rust tests cover success/failure paths.
+
+### [T9] One-machine home and screen tabs
+- **ID**: T9
+- **Status**: Completed
+- **Started**: 2026-12-02
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Collapse the dashboard to a simple connect form and saved computers; represent one remote computer with multiple screens and switch them with tabs in the viewer.
+- **Acceptance**:
+  - [x] Home contains only IP, port, access account, access password, connect, and saved computers
+  - [x] One computer appears once regardless of screen count
+  - [x] Viewer tabs switch screens without reconnecting; both stay connected
+  - [x] Saved computers prompt only for the access password after app restart
+- **Depends on**: T8
+- **Completed**: 2026-12-02
+- **Summary**: Added Machine storage/migration, simple Home, saved-machine unlock, and viewer screen tabs. Verified on a real Android device with two live wayvnc outputs.
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation

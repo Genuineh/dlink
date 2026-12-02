@@ -4,7 +4,7 @@ import { MOD_LABELS, type ModKey } from '../lib/keys';
 import {
   QUALITY_PRESETS,
   type QualityPreset,
-  type ScreenProfile,
+  type MachineProfile,
   type Settings,
 } from '../lib/model';
 import { Icon } from './Icon';
@@ -34,13 +34,13 @@ function Toggle({
 
 export function SettingsDialog({
   settings,
-  profiles,
+  machines,
   onChange,
   onClose,
   onClearAll,
 }: {
   settings: Settings;
-  profiles: ScreenProfile[];
+  machines: MachineProfile[];
   onChange: (settings: Settings) => void;
   onClose: () => void;
   onClearAll: () => void;
@@ -56,7 +56,7 @@ export function SettingsDialog({
       wide
       footer={
         <div className="modal-actions">
-          <span className="footer-note">{profiles.length} 个已配对画面</span>
+          <span className="footer-note">{machines.length} 台已保存电脑</span>
           <button type="button" className="button button-primary" onClick={onClose}>
             完成
           </button>
@@ -126,34 +126,12 @@ export function SettingsDialog({
               <option value="actual">原始大小（可滚动）</option>
             </select>
           </label>
-          <label className="field">
-            <span>多屏布局</span>
-            <select
-              value={settings.grid}
-              onChange={(event) => update('grid', event.target.value as Settings['grid'])}
-            >
-              <option value="auto">自动</option>
-              <option value="row">横排</option>
-              <option value="column">竖排</option>
-              <option value="grid">宫格</option>
-            </select>
-          </label>
         </div>
         <Toggle
           label="光标圆点"
           hint="远程光标与本地光标不一致时，显示定位圆点。"
           checked={settings.dotCursor}
           onChange={(value) => update('dotCursor', value)}
-        />
-      </section>
-
-      <section className="settings-section">
-        <h3>多屏输入</h3>
-        <Toggle
-          label="按键广播到全部画面"
-          hint="虚拟键盘和 niri 快捷键同时发送到所有已连接画面；物理键盘仍只作用于焦点画面。"
-          checked={settings.broadcastInput}
-          onChange={(value) => update('broadcastInput', value)}
         />
       </section>
 
@@ -164,20 +142,20 @@ export function SettingsDialog({
         <ul className="security-list">
           <li>TLS 1.2+ 网关，Rust 原生层按 SHA-256 固定证书。</li>
           <li>网关只代理明确列出的回环 VNC 端口。</li>
-          <li>VNC 密码只存在本次会话内存，不写入本地存储。</li>
-          <li>配对令牌保存在画面地址中；不在日志里输出。</li>
+          <li>访问密码与 VNC 密码只存在本次会话内存，不写入本地存储。</li>
+          <li>网关访问密码使用 scrypt 哈希；失败登录限流。</li>
         </ul>
         <button
           type="button"
           className="button button-danger button-small"
           onClick={() => {
-            if (window.confirm('删除全部已配对画面？VNC 密码也会从本次会话清除。')) {
+            if (window.confirm('删除全部已保存电脑？VNC 密码也会从本次会话清除。')) {
               onClearAll();
               onClose();
             }
           }}
         >
-          <Icon name="trash" size={15} /> 删除全部画面
+          <Icon name="trash" size={15} /> 删除全部电脑
         </button>
       </section>
     </Modal>

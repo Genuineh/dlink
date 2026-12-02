@@ -1,10 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLandscape, useWakeLock } from '../lib/hooks';
+import { useWakeLock } from '../lib/hooks';
 import { MOD_LABELS, NIRI_GROUPS, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
-import { layoutFor } from '../lib/layout';
-import type { ScreenProfile, Settings } from '../lib/model';
+import type { MachineProfile, RuntimeScreen, Settings } from '../lib/model';
 import { setAppFullscreen } from '../lib/transport';
 import { ClipboardSheet } from './ClipboardSheet';
 import { Icon, LogoMark } from './Icon';
@@ -28,24 +27,24 @@ const STATUS_LABEL: Record<PaneStatus, string> = {
 };
 
 export function Viewer({
-  profiles,
+  machine,
+  screens,
+  gateway,
   settings,
-  onSettingsChange,
   onSettingsOpen,
   onExit,
   notify,
 }: {
-  profiles: ScreenProfile[];
+  machine: MachineProfile;
+  screens: RuntimeScreen[];
+  gateway?: { username: string; password: string };
   settings: Settings;
-  onSettingsChange: (settings: Settings) => void;
   onSettingsOpen: () => void;
   onExit: () => void;
   notify: (message: string) => void;
 }) {
-  const landscape = useLandscape();
-  const grid = layoutFor(profiles.length, settings.grid, landscape);
   const panes = useRef(new Map<string, PaneHandle>());
-  const [focused, setFocused] = useState(profiles[0]?.id ?? '');
+  const [activeIndex, setActiveIndex] = useState(0);
   const [statuses, setStatuses] = useState<Record<string, PaneStatus>>({});
   const [keyboardOpen, setKeyboardOpen] = useState(() => {
     if (!settings.keyboardAutoShow) return false;
@@ -56,6 +55,7 @@ export function Viewer({
   const [clipboardSheet, setClipboardSheet] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [remoteClipboard, setRemoteClipboard] = useState('');
+  const active = screens[Math.min(activeIndex, Math.max(0, screens.length - 1))];
 
   useWakeLock(true);
 
@@ -71,8 +71,13 @@ export function Viewer({
   }, []);
 
   useEffect(() => {
-    if (!profiles.some((profile) => profile.id === focused)) setFocused(profiles[0]?.id ?? '');
-  }, [focused, profiles]);
+    if (activeIndex >= screens.length) setActiveIndex(Math.max(0, screens.length - 1));
+  }, [activeIndex, screens.length]);
+
+  useEffect(() => {
+    if (!active) return;
+    panes.current.get(active.id)?.focus();
+  }, [active]);
 
   const register = useCallback((id: string, handle: PaneHandle | null) => {
     if (handle) panes.current.set(id, handle);
@@ -83,67 +88,61 @@ export function Viewer({
     setStatuses((current) => (current[id] === status ? current : { ...current, [id]: status }));
   }, []);
 
-  const targets = useCallback((): PaneHandle[] => {
-    if (settings.broadcastInput) {
-      return profiles
-        .map((profile) => panes.current.get(profile.id))
-        .filter((handle): handle is PaneHandle => Boolean(handle?.isConnected()));
-    }
-    const handle = panes.current.get(focused) ?? profiles.map((profile) => panes.current.get(profile.id)).find((item) => item?.isConnected());
-    return handle ? [handle] : [];
-  }, [focused, profiles, settings.broadcastInput]);
+  const target = useCallback((): PaneHandle | null => {
+    if (!active) return null;
+    return panes.current.get(active.id) ?? null;
+  }, [active]);
 
   const sendKey = useCallback(
     (keysym: number, code: string, down: boolean) => {
-      for (const handle of targets()) handle.sendKey(keysym, code, down);
+      target()?.sendKey(keysym, code, down);
     },
-    [targets],
+    [target],
   );
 
   const sendShortcut = useCallback(
     (shortcut: Shortcut) => {
-      if (!targets().length) {
-        notify('没有已连接的画面。');
+      const handle = target();
+      if (!handle) {
+        notify('画面尚未连接。');
         return;
       }
       const keys = resolveKeys(shortcut.keys, settings.modKey);
       const plan = chordStrokes(keys);
-      for (const handle of targets()) {
-        for (const stroke of plan.down) handle.sendKey(stroke.keysym, stroke.code, true);
-        for (const stroke of plan.up) handle.sendKey(stroke.keysym, stroke.code, false);
-      }
+      for (const stroke of plan.down) handle.sendKey(stroke.keysym, stroke.code, true);
+      for (const stroke of plan.up) handle.sendKey(stroke.keysym, stroke.code, false);
       notify(`已发送 ${shortcutLabel(shortcut.keys)}`);
     },
-    [notify, settings.modKey, targets],
+    [notify, settings.modKey, target],
   );
 
   const typeText = async (text: string) => {
-    const list = targets();
-    if (!list.length) {
-      notify('没有已连接的画面。');
+    const handle = target();
+    if (!handle) {
+      notify('画面尚未连接。');
       return;
     }
-    await Promise.all(list.map((handle) => handle.typeText(text)));
+    await handle.typeText(text);
     notify('文本已发送。');
   };
 
   const pasteText = async (text: string, terminal: boolean) => {
-    const list = targets();
-    if (!list.length) {
-      notify('没有已连接的画面。');
+    const handle = target();
+    if (!handle) {
+      notify('画面尚未连接。');
       return;
     }
-    await Promise.all(list.map((handle) => handle.pasteText(text, terminal)));
+    await handle.pasteText(text, terminal);
     notify('已写入剪贴板并发送粘贴。');
   };
 
   const setClipboard = (text: string) => {
-    const list = targets();
-    if (!list.length) {
-      notify('没有已连接的画面。');
+    const handle = target();
+    if (!handle) {
+      notify('画面尚未连接。');
       return;
     }
-    for (const handle of list) handle.setClipboard(text);
+    handle.setClipboard(text);
     notify('已写入远程剪贴板。');
   };
 
@@ -157,79 +156,38 @@ export function Viewer({
   };
 
   const exit = async () => {
-    if (fullscreen) {
-      await setAppFullscreen(false).catch(() => {});
-    }
+    if (fullscreen) await setAppFullscreen(false).catch(() => {});
     onExit();
   };
 
-  const connectedCount = Object.values(statuses).filter((status) => status === 'connected').length;
-  const focusedProfile = profiles.find((profile) => profile.id === focused) ?? profiles[0];
-  const focusedStatus = focusedProfile ? statuses[focusedProfile.id] : undefined;
-  const emptyCells = Math.max(0, grid.cols * grid.rows - profiles.length);
+  const connectedCount = screens.filter((screen) => statuses[screen.id] === 'connected').length;
+  const activeStatus = active ? statuses[active.id] : undefined;
+  const quickShortcuts = useMemo(() => QUICK_SHORTCUTS, []);
 
   const openClipboard = () => {
-    setRemoteClipboard(focusedProfile ? panes.current.get(focusedProfile.id)?.remoteClipboard() ?? '' : '');
+    setRemoteClipboard(active ? panes.current.get(active.id)?.remoteClipboard() ?? '' : '');
     setClipboardSheet(true);
   };
-
-  const quickShortcuts = useMemo(() => QUICK_SHORTCUTS, []);
 
   return (
     <div className="viewer">
       <header className="viewer-bar">
         <div className="viewer-left">
-          <button type="button" className="icon-button" onClick={() => void exit()} aria-label="返回控制台">
+          <button type="button" className="icon-button" onClick={() => void exit()} aria-label="返回">
             <Icon name="arrow-left" />
           </button>
           <div className="viewer-brand">
             <LogoMark size={30} />
             <div>
-              <strong>{focusedProfile?.name ?? '控制台'}</strong>
+              <strong>{machine.name}</strong>
               <span>
-                {connectedCount}/{profiles.length} 已连接
-                {focusedStatus && focusedStatus !== 'connected'
-                  ? ` · 焦点${STATUS_LABEL[focusedStatus]}`
-                  : profiles.length > 1 && focusedProfile
-                    ? ` · 焦点 ${focusedProfile.name}`
-                    : ''}
+                {machine.host}:{machine.port} · {connectedCount}/{screens.length} 已连接
               </span>
             </div>
           </div>
         </div>
 
         <div className="viewer-controls">
-          <label className="toolbar-select" title="多屏布局">
-            <Icon name="grid" size={16} />
-            <select
-              value={settings.grid}
-              onChange={(event) => onSettingsChange({ ...settings, grid: event.target.value as Settings['grid'] })}
-              aria-label="布局"
-            >
-              <option value="auto">自动</option>
-              <option value="row">横排</option>
-              <option value="column">竖排</option>
-              <option value="grid">宫格</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="icon-button"
-            title={settings.scaleMode === 'fit' ? '切换为原始大小' : '切换为适应窗口'}
-            onClick={() => onSettingsChange({ ...settings, scaleMode: settings.scaleMode === 'fit' ? 'actual' : 'fit' })}
-            aria-label="切换缩放"
-          >
-            <Icon name={settings.scaleMode === 'fit' ? 'fit' : 'expand'} />
-          </button>
-          <button
-            type="button"
-            className={`icon-button${settings.broadcastInput ? ' is-on' : ''}`}
-            title="按键广播到全部画面"
-            aria-pressed={settings.broadcastInput}
-            onClick={() => onSettingsChange({ ...settings, broadcastInput: !settings.broadcastInput })}
-          >
-            <Icon name="link" />
-          </button>
           <button
             type="button"
             className={`icon-button${keyboardOpen ? ' is-on' : ''}`}
@@ -239,13 +197,13 @@ export function Viewer({
           >
             <Icon name="keyboard" />
           </button>
-          <button type="button" className="icon-button" title="niri 快捷键" onClick={() => setShortcutSheet(true)}>
+          <button type="button" className="icon-button" title="快捷键" onClick={() => setShortcutSheet(true)}>
             <Icon name="command" />
           </button>
           <button
             type="button"
             className="icon-button"
-            title="向远程输入"
+            title="输入"
             onClick={() => {
               setKeyboardOpen(false);
               setTextSheet(true);
@@ -265,49 +223,63 @@ export function Viewer({
         </div>
       </header>
 
+      {screens.length > 1 ? (
+        <div className="screen-tabs" role="tablist" aria-label="屏幕切换">
+          {screens.map((screen, index) => {
+            const status = statuses[screen.id] ?? 'connecting';
+            return (
+              <button
+                key={screen.id}
+                type="button"
+                role="tab"
+                aria-selected={index === activeIndex}
+                className={`screen-tab${index === activeIndex ? ' is-active' : ''}`}
+                onClick={() => setActiveIndex(index)}
+              >
+                <span className={`status-dot status-${status}`} />
+                <span>{screen.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <div className="viewer-status">
-        <span className={`status-dot status-${focusedStatus ?? 'connecting'}`} />
+        <span className={`status-dot status-${activeStatus ?? 'connecting'}`} />
         <span>{MOD_LABELS[settings.modKey]} = niri Mod</span>
         <span className="dot-separator">·</span>
-        <span>{settings.broadcastInput ? '按键广播开启' : '按键只到焦点画面'}</span>
-        {keyboardOpen ? (
+        <span>{active?.name ?? '屏幕'}</span>
+        {activeStatus && activeStatus !== 'connected' ? (
           <>
             <span className="dot-separator">·</span>
-            <span>粘滞修饰键{settings.stickyModifiers ? '开启' : '关闭'}</span>
+            <span>{STATUS_LABEL[activeStatus]}</span>
           </>
         ) : null}
       </div>
 
-      <div
-        className="wall"
-        style={{
-          gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
-        }}
-      >
-        {profiles.map((profile) => (
-          <Pane
-            key={profile.id}
-            profile={profile}
-            settings={settings}
-            focused={focused === profile.id}
-            onFocus={setFocused}
-            onStatus={onStatus}
-            register={register}
-          />
-        ))}
-        {Array.from({ length: emptyCells }, (_, index) => (
-          <div key={`empty-${index}`} className="wall-empty" />
+      <div className="screen-stage">
+        {screens.map((screen, index) => (
+          <div
+            key={screen.id}
+            className={`screen-slot${index === activeIndex ? ' is-active' : ''}`}
+            aria-hidden={index !== activeIndex}
+          >
+            <Pane
+              screen={screen}
+              gateway={gateway}
+              settings={settings}
+              focused={index === activeIndex}
+              onFocus={() => setActiveIndex(index)}
+              onStatus={onStatus}
+              register={register}
+            />
+          </div>
         ))}
       </div>
 
       {!keyboardOpen ? (
         <div className="mobile-dock">
-          <button type="button" className={settings.broadcastInput ? 'is-on' : ''} onClick={() => onSettingsChange({ ...settings, broadcastInput: !settings.broadcastInput })}>
-            <Icon name="link" size={19} />
-            <span>广播</span>
-          </button>
-          <button type="button" className={keyboardOpen ? 'is-on' : ''} onClick={() => setKeyboardOpen(true)}>
+          <button type="button" onClick={() => setKeyboardOpen(true)}>
             <Icon name="keyboard" size={19} />
             <span>键盘</span>
           </button>
@@ -322,6 +294,10 @@ export function Viewer({
           <button type="button" onClick={openClipboard}>
             <Icon name="clipboard" size={19} />
             <span>剪贴板</span>
+          </button>
+          <button type="button" onClick={() => void toggleFullscreen()}>
+            <Icon name={fullscreen ? 'minimize' : 'fullscreen'} size={19} />
+            <span>全屏</span>
           </button>
         </div>
       ) : null}
@@ -344,17 +320,9 @@ export function Viewer({
       ) : null}
 
       {shortcutSheet ? (
-        <ShortcutSheet
-          modKey={settings.modKey}
-          onSend={sendShortcut}
-          onClose={() => setShortcutSheet(false)}
-        />
+        <ShortcutSheet modKey={settings.modKey} onSend={sendShortcut} onClose={() => setShortcutSheet(false)} />
       ) : null}
-
-      {textSheet ? (
-        <TextSheet onClose={() => setTextSheet(false)} onType={typeText} onPaste={pasteText} />
-      ) : null}
-
+      {textSheet ? <TextSheet onClose={() => setTextSheet(false)} onType={typeText} onPaste={pasteText} /> : null}
       {clipboardSheet ? (
         <ClipboardSheet
           remoteText={remoteClipboard}

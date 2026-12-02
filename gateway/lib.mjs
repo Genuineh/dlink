@@ -1,4 +1,4 @@
-import { randomBytes, X509Certificate } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual, X509Certificate } from 'node:crypto';
 
 export const PAIRING_VERSION = 1;
 
@@ -30,8 +30,8 @@ export function parseNameList(value, count) {
   return names;
 }
 
-export function tokenPath() {
-  return `/${randomBytes(24).toString('base64url')}`;
+export function tokenPath(prefix = '') {
+  return `/${prefix}${randomBytes(24).toString('base64url')}`;
 }
 
 export function isTokenPath(value) {
@@ -55,6 +55,48 @@ export function fingerprintFromPem(pem) {
 
 export function displayFingerprint(fingerprint) {
   return normalizeFingerprint(fingerprint).match(/.{2}/g).join(':').toUpperCase();
+}
+
+export function randomPassword() {
+  return randomBytes(9).toString('base64url');
+}
+
+export function createAccess(user, password) {
+  const cleanUser = String(user ?? '').trim();
+  if (!cleanUser || cleanUser.length > 64 || cleanUser.includes(':') || /[\s\x00-\x1f]/.test(cleanUser)) {
+    throw new Error('访问账号必须为 1–64 个字符，且不能包含冒号或空白。');
+  }
+  if (typeof password !== 'string' || password.length < 8 || password.length > 256) {
+    throw new Error('访问密码至少 8 位。');
+  }
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, 32);
+  return {
+    user: cleanUser,
+    salt: salt.toString('hex'),
+    hash: hash.toString('hex'),
+  };
+}
+
+export function verifyAccess(access, user, password) {
+  if (!access || typeof access.user !== 'string' || typeof access.salt !== 'string' || typeof access.hash !== 'string') {
+    return false;
+  }
+  if (typeof user !== 'string' || typeof password !== 'string') return false;
+  const suppliedUser = Buffer.from(user);
+  const expectedUser = Buffer.from(access.user);
+  if (suppliedUser.length !== expectedUser.length || !timingSafeEqual(suppliedUser, expectedUser)) {
+    return false;
+  }
+  let expectedHash;
+  try {
+    expectedHash = Buffer.from(access.hash, 'hex');
+  } catch {
+    return false;
+  }
+  if (expectedHash.length !== 32) return false;
+  const actualHash = scryptSync(password, Buffer.from(access.salt, 'hex'), 32);
+  return timingSafeEqual(actualHash, expectedHash);
 }
 
 export function buildPairing({ name, host, port, fingerprint, screens }) {
@@ -109,8 +151,17 @@ export function requireScreens(screens) {
   const paths = new Set();
   for (const [index, screen] of screens.entries()) {
     if (!isTokenPath(screen.path)) throw new Error(`画面 ${index + 1} 的路径无效。`);
-    if (paths.has(screen.path)) throw new Error('画面路径重复。');
-    paths.add(screen.path);
+    if (screen.simplePath && !isTokenPath(screen.simplePath)) {
+      throw new Error(`画面 ${index + 1} 的简单连接路径无效。`);
+    }
+    if (screen.simplePath && screen.simplePath === screen.path) {
+      throw new Error(`画面 ${index + 1} 的配对路径与简单连接路径不能相同。`);
+    }
+    for (const path of [screen.path, screen.simplePath]) {
+      if (!path) continue;
+      if (paths.has(path)) throw new Error('画面路径重复。');
+      paths.add(path);
+    }
     if (!Number.isInteger(screen.port) || screen.port < 1 || screen.port > 65535) {
       throw new Error(`画面 ${index + 1} 的 VNC 端口无效。`);
     }

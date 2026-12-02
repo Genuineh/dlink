@@ -1,4 +1,4 @@
-import { normalizeFingerprint, splitEndpoint } from './endpoint.ts';
+import { hostForUrl, normalizeFingerprint, normalizeHost, splitEndpoint } from './endpoint.ts';
 import { layoutFor, type GridPreference } from './layout.ts';
 import type { ModKey } from './keys.ts';
 
@@ -125,4 +125,186 @@ export function mergeProfiles(current: ScreenProfile[], incoming: ScreenProfile[
     byEndpoint.set(key, previous ? { ...profile, id: previous.id, createdAt: previous.createdAt } : profile);
   }
   return [...byEndpoint.values()].slice(0, 16);
+}
+
+export type MachineKind = 'login' | 'pairing';
+
+export interface MachineScreenRef {
+  name: string;
+  /** Simple-connect route for login machines. */
+  path?: string;
+  /** Full wss:// endpoint for pairing machines. */
+  url?: string;
+  vncUsername?: string;
+}
+
+export interface MachineProfile {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  fingerprint: string;
+  username: string;
+  kind: MachineKind;
+  screens: MachineScreenRef[];
+  createdAt: number;
+}
+
+export interface RuntimeScreen {
+  id: string;
+  name: string;
+  url: string;
+  fingerprint: string;
+  vncUsername?: string;
+}
+
+const TOKEN_PATH = /^\/[A-Za-z0-9_-]{8,128}$/;
+
+function machineKey(machine: MachineProfile): string {
+  return `${machine.host}:${machine.port}|${machine.kind}|${machine.username}|${machine.fingerprint}`;
+}
+
+export function machinesFromProfiles(profiles: ScreenProfile[]): MachineProfile[] {
+  const groups = new Map<
+    string,
+    {
+      name: string;
+      host: string;
+      port: number;
+      fingerprint: string;
+      screens: MachineScreenRef[];
+      createdAt: number;
+      id: string;
+    }
+  >();
+  for (const profile of profiles) {
+    try {
+      const parts = splitEndpoint(profile.url);
+      const key = `${parts.host}:${parts.port}|${profile.fingerprint}`;
+      const existing = groups.get(key);
+      const screen: MachineScreenRef = {
+        name: profile.name,
+        url: profile.url,
+        ...(profile.vncUsername ? { vncUsername: profile.vncUsername } : {}),
+      };
+      if (existing) {
+        if (!existing.screens.some((item) => item.url === screen.url)) existing.screens.push(screen);
+        existing.createdAt = Math.min(existing.createdAt, profile.createdAt || Date.now());
+      } else {
+        groups.set(key, {
+          id: `${profile.id}-machine`,
+          name: profile.gatewayName || parts.host,
+          host: parts.host,
+          port: parts.port,
+          fingerprint: profile.fingerprint,
+          screens: [screen],
+          createdAt: profile.createdAt || Date.now(),
+        });
+      }
+    } catch {
+      // ignore corrupt legacy entries
+    }
+  }
+  return [...groups.values()].map((group) => ({
+    ...group,
+    username: '',
+    kind: 'pairing' as const,
+  }));
+}
+
+export function sanitizeMachines(value: unknown): MachineProfile[] {
+  if (!Array.isArray(value)) return [];
+  const machines: MachineProfile[] = [];
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    try {
+      const host = normalizeHost(item.host);
+      const port = Number(item.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) continue;
+      const fingerprint = normalizeFingerprint(String(item.fingerprint ?? ''));
+      const kind: MachineKind = item.kind === 'pairing' ? 'pairing' : 'login';
+      const username = typeof item.username === 'string' && !/[\r\n:]/.test(item.username)
+        ? item.username.trim().slice(0, 64)
+        : kind === 'login' ? 'dlink' : '';
+      if (!Array.isArray(item.screens) || item.screens.length === 0 || item.screens.length > 16) continue;
+      const screens: MachineScreenRef[] = [];
+      for (const rawScreen of item.screens) {
+        if (!isRecord(rawScreen)) continue;
+        const name = typeof rawScreen.name === 'string' && rawScreen.name.trim()
+          ? rawScreen.name.trim().slice(0, 60)
+          : `屏幕 ${screens.length + 1}`;
+        if (kind === 'login') {
+          const path = String(rawScreen.path ?? '');
+          if (!TOKEN_PATH.test(path)) continue;
+          screens.push({ name, path });
+        } else {
+          const parts = splitEndpoint(String(rawScreen.url ?? ''));
+          screens.push({
+            name,
+            url: parts.url,
+            ...(typeof rawScreen.vncUsername === 'string' && rawScreen.vncUsername.trim()
+              ? { vncUsername: rawScreen.vncUsername.trim().slice(0, 64) }
+              : {}),
+          });
+        }
+      }
+      if (!screens.length) continue;
+      const rawId = typeof item.id === 'string' ? item.id.trim() : '';
+      const id = rawId && !seenIds.has(rawId) ? rawId : `machine-${machines.length + 1}-${fingerprint.slice(0, 8)}`;
+      const machine: MachineProfile = {
+        id,
+        name: typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0, 60) : host,
+        host,
+        port,
+        fingerprint,
+        username,
+        kind,
+        screens,
+        createdAt: typeof item.createdAt === 'number' && Number.isFinite(item.createdAt) ? item.createdAt : 0,
+      };
+      const key = machineKey(machine);
+      if (seenIds.has(id) || seenKeys.has(key)) continue;
+      seenIds.add(id);
+      seenKeys.add(key);
+      machines.push(machine);
+    } catch {
+      // Drop invalid machines rather than risking connecting somewhere unexpected.
+    }
+    if (machines.length >= 16) break;
+  }
+  return machines;
+}
+
+export function mergeMachines(current: MachineProfile[], incoming: MachineProfile[]): MachineProfile[] {
+  const byKey = new Map(current.map((machine) => [machineKey(machine), machine]));
+  for (const machine of incoming) {
+    const key = machineKey(machine);
+    const previous = byKey.get(key);
+    byKey.set(key, previous
+      ? { ...machine, id: previous.id, createdAt: previous.createdAt, name: machine.name || previous.name }
+      : machine);
+  }
+  return [...byKey.values()].slice(0, 16);
+}
+
+export function runtimeScreens(machine: MachineProfile): RuntimeScreen[] {
+  return machine.screens.flatMap((screen, index) => {
+    try {
+      const url = machine.kind === 'pairing'
+        ? String(screen.url ?? '')
+        : `wss://${hostForUrl(machine.host)}:${machine.port}${screen.path ?? ''}`;
+      splitEndpoint(url);
+      return [{
+        id: `${machine.id}:${index}`,
+        name: screen.name,
+        url,
+        fingerprint: machine.fingerprint,
+        ...(screen.vncUsername ? { vncUsername: screen.vncUsername } : {}),
+      }];
+    } catch {
+      return [];
+    }
+  });
 }

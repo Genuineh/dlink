@@ -7,10 +7,12 @@ import { X509Certificate } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   buildPairing,
+  createAccess,
   fingerprintFromPem,
   hasFlag,
   parseNameList,
   parsePortList,
+  randomPassword,
   readFlag,
   tokenPath,
 } from './lib.mjs';
@@ -107,14 +109,14 @@ function main() {
 
   const routesPath = path.join(stateDir, 'routes.json');
   let previous = null;
-  if (!force && existsSync(routesPath)) {
+  if (existsSync(routesPath)) {
     try {
       previous = JSON.parse(readFileSync(routesPath, 'utf8'));
     } catch {
       previous = null;
     }
   }
-  if (previous) {
+  if (previous && !force) {
     const previousPorts = previous.screens?.map((screen) => screen.port) ?? [];
     if (previousPorts.length !== ports.length || previousPorts.some((port, index) => port !== ports[index])) {
       throw new Error('已存在的状态使用了不同的 VNC 端口；添加 --force 重新生成令牌和证书。');
@@ -124,8 +126,21 @@ function main() {
   const screens = ports.map((port, index) => ({
     name: names[index],
     port,
-    path: previous?.screens?.[index]?.path ?? tokenPath(),
+    path: force ? tokenPath() : previous?.screens?.[index]?.path ?? tokenPath(),
+    simplePath: force ? tokenPath() : previous?.screens?.[index]?.simplePath ?? tokenPath(),
   }));
+
+  const accessUser = readFlag(argv, 'user', previous?.access?.user ?? 'dlink');
+  const explicitPassword = readFlag(argv, 'password', undefined);
+  let access = previous?.access;
+  let shownPassword = null;
+  if (explicitPassword !== undefined) {
+    access = createAccess(accessUser, explicitPassword);
+    shownPassword = explicitPassword;
+  } else if (!access || access.user !== accessUser) {
+    shownPassword = randomPassword();
+    access = createAccess(accessUser, shownPassword);
+  }
 
   const { certPath, keyPath } = ensureCertificate(stateDir, host, bind, days);
   const certPem = readFileSync(certPath, 'utf8');
@@ -139,6 +154,7 @@ function main() {
     port: gatewayPort,
     bind,
     fingerprint: fingerprintLabel,
+    access,
     screens,
   };
   const pairing = buildPairing({
@@ -154,21 +170,33 @@ function main() {
   const pairingPath = path.join(stateDir, 'pairing.json');
   writeFileSync(pairingPath, `${JSON.stringify(pairing, null, 2)}\n`, { mode: 0o600 });
   chmodSync(pairingPath, 0o600);
+  const accessPath = path.join(stateDir, 'access.txt');
+  if (shownPassword) {
+    writeFileSync(accessPath, `user=${accessUser}\npassword=${shownPassword}\n`, { mode: 0o600 });
+    chmodSync(accessPath, 0o600);
+  }
+  if (!existsSync(accessPath)) {
+    console.log(`Warning: ${accessPath} is missing. Use --password to set a new access password.`);
+  }
 
   const certificate = new X509Certificate(certPem);
   console.log('DLink gateway configured.\n');
   console.log(`Certificate   ${fingerprintLabel}`);
   console.log(`Valid until   ${certificate.validTo}`);
   console.log(`Screens       ${screens.map((screen) => `${screen.name}:${screen.port}`).join(', ')}`);
+  console.log(`Access user   ${accessUser}`);
+  if (shownPassword) console.log(`Access pass   ${shownPassword}`);
+  console.log(`Access file   ${accessPath}`);
   console.log(`Pairing file  ${pairingPath}`);
   console.log(`Listen        ${bind}:${gatewayPort}`);
   console.log('\nNext steps:');
   console.log('  1. pnpm gateway');
-  console.log('  2. In DLink, choose 导入配对 and paste the pairing file contents.');
+  console.log(`  2. In DLink, enter ${host}:${gatewayPort}, user ${accessUser}, and the access password.`);
+  console.log('  3. Advanced: import the pairing file for token-only access.');
   if (host === '127.0.0.1' || host === 'localhost') {
     console.log('\nWarning: pairing host is loopback. Android cannot reach it; re-run with --host <LAN-IP>.');
   }
-  console.log('\nThe pairing file contains access tokens. Keep it private; rotate with --force.');
+  console.log('\naccess.txt and pairing.json contain secrets. Keep them private; rotate with --force.');
 }
 
 const isMain =

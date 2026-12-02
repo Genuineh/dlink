@@ -62,3 +62,50 @@ test('merging profiles updates the same pinned endpoint instead of duplicating i
   assert.equal(merged.length, 2);
   assert.equal(merged.find((item) => item.id === 'one')?.name, 'Renamed');
 });
+
+import { machinesFromProfiles, mergeMachines, runtimeScreens, sanitizeMachines } from '../lib/model.ts';
+
+const machine = {
+  id: 'desk',
+  name: 'Desk',
+  host: '192.168.0.110',
+  port: 6080,
+  fingerprint: FP,
+  username: 'dlink',
+  kind: 'login',
+  screens: [
+    { name: 'HDMI-A-1', path: '/abcdefgh' },
+    { name: 'HDMI-A-2', path: '/zyxwvuts' },
+  ],
+  createdAt: 1,
+};
+
+test('machines group screens and build secure runtime URLs', () => {
+  const machines = sanitizeMachines([machine]);
+  assert.equal(machines.length, 1);
+  const screens = runtimeScreens(machines[0]);
+  assert.deepEqual(screens.map((screen) => screen.url), [
+    'wss://192.168.0.110:6080/abcdefgh',
+    'wss://192.168.0.110:6080/zyxwvuts',
+  ]);
+  assert.deepEqual(machinesFromProfiles([
+    { id: 'a', name: 'HDMI-A-1', url: 'wss://host:6080/abcdefgh', fingerprint: FP, gatewayName: 'Desk', createdAt: 1 },
+    { id: 'b', name: 'HDMI-A-2', url: 'wss://host:6080/zyxwvuts', fingerprint: FP, gatewayName: 'Desk', createdAt: 2 },
+  ]).map((item) => ({ kind: item.kind, screens: item.screens.length })), [{ kind: 'pairing', screens: 2 }]);
+});
+
+test('machine validation drops bad paths, pins and duplicate machines', () => {
+  assert.equal(sanitizeMachines([{ ...machine, fingerprint: 'bad' }]).length, 0);
+  assert.equal(sanitizeMachines([{ ...machine, screens: [{ name: 'x', path: '../etc' }] }]).length, 0);
+  assert.equal(sanitizeMachines([{ ...machine, port: 0 }]).length, 0);
+  const duplicate = sanitizeMachines([machine, { ...machine, id: 'other' }]);
+  assert.equal(duplicate.length, 1);
+});
+
+test('merging machines keeps the saved id and updates screen paths', () => {
+  const updated = { ...machine, screens: [{ name: 'HDMI-A-2', path: '/newpath12' }] };
+  const merged = mergeMachines(sanitizeMachines([machine]), [updated]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].id, 'desk');
+  assert.equal(merged[0].screens[0].path, '/newpath12');
+});
