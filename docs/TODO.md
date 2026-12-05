@@ -163,7 +163,7 @@
 
 ### [T13] Windows local Mod substitute
 - **ID**: T13
-- **Status**: In Progress
+- **Status**: Completed
 - **Started**: 2026-12-05
 - **Priority**: High
 - **Owner**: Agent
@@ -176,6 +176,8 @@
   - [ ] Verified with a physical keyboard on Windows
 - **Related**: `lib/keys.ts`, `lib/model.ts`, `components/Pane.tsx`, `components/SettingsDialog.tsx`, `README.md`
 - **Depends on**: T12
+- **Completed**: 2026-12-05
+- **Summary**: Added `localMod` settings, a `localModMapping()` helper, focus-scoped key remapping in `Pane`, a Settings selector, viewer status text, and docs. Windows CI build passed and the installer was published; local physical-keyboard verification on Windows is still open.
 
 ## Backlog
 
