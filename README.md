@@ -15,7 +15,8 @@ Windows 和 Android。连接一台电脑只需要 **IP + 访问账号 + 密码**
 | 功能 | 说明 |
 |---|---|
 | 简单连接 | 首页只保留 IP、端口、DLink 访问账号、密码和连接按钮；不再需要手动粘贴 WSS 地址或证书指纹 |
-| 单电脑多屏 | 一台电脑只出现一张卡片；连接后顶部显示 `HDMI-A-1` / `HDMI-A-2` 标签，点击即时切换 |
+| 单电脑多屏 | 一台电脑只出现一张卡片；连接后顶部显示 `HDMI-A-1` / `HDMI-A-2` 标签，手机还可点画面黑边或右下角切换条 |
+| 局部放大 | 手机端底部“放大”进入缩放；单指拖动平移，双指捏合 1×–4×，轻点仍发送远端点击 |
 | 后台连接 | 未激活的屏幕保持 RFB 连接，切回时不重连；适合两块物理输出来回操作 |
 | Android PC 键盘 | 完整 QWERTY、粘滞 `Mod/Ctrl/Shift/Alt`、F1–F12、方向键、符号、Esc/Tab/Enter/Backspace |
 | niri Mod 键 | 默认 Super；可切换 Alt/Ctrl；内置终端、关闭、总览、全屏、焦点、工作区等快捷键 |
@@ -86,9 +87,20 @@ enable_auth=false
 ```
 
 ```bash
-wayvnc -C ~/.config/wayvnc/hdmi-a-1.conf -o HDMI-A-1
-wayvnc -C ~/.config/wayvnc/hdmi-a-2.conf -o HDMI-A-2
+wayvnc -C ~/.config/wayvnc/hdmi-a-1.conf -o HDMI-A-1 -S /run/user/1000/wayvncctl-hdmi-a-1
+wayvnc -C ~/.config/wayvnc/hdmi-a-2.conf -o HDMI-A-2 -S /run/user/1000/wayvncctl-hdmi-a-2
 ```
+
+启动后确认两个实例抓取的是不同输出：
+
+```bash
+wayvncctl -S /run/user/1000/wayvncctl-hdmi-a-1 output-list
+wayvncctl -S /run/user/1000/wayvncctl-hdmi-a-2 output-list
+```
+
+两次输出里带 `*` 的应分别是 `HDMI-A-1` 和 `HDMI-A-2`。如果显示器在 wayvnc
+启动后才热插拔，`-o` 可能回退到第一个输出；用
+`wayvncctl -S <socket> output-set HDMI-A-2` 手动切换。
 
 > VNC 不直接暴露到局域网。DLink 网关负责 TLS、访问账号和证书固定。
 
@@ -145,8 +157,19 @@ pnpm gateway
 连接后顶部出现 `HDMI-A-1` / `HDMI-A-2` 标签：
 
 - 点击标签切换当前屏幕
+- 手机端也可点画面黑边或右下角的 `‹ 屏幕名 ›` 切换条；点远程画面本身仍发送鼠标点击
 - 两块屏幕都保持连接，切回不重连
 - 键盘、快捷键、文本和剪贴板只作用于当前标签
+
+### 6. 放大终端画面
+
+手机上看 1920×1080 终端时，底部点 **放大** 进入 2× 缩放：
+
+- 单指拖动平移当前视口
+- 双指捏合在 1×–4× 之间缩放
+- 轻点发送远端左键点击；拖动不会误点
+- 右上角徽标点 **适应**，或再次点底部按钮，恢复 1×
+- 缩放只改变本地视口，不修改远端分辨率；1× 时恢复原有远端触控
 
 ## 安全模型
 
@@ -242,6 +265,7 @@ Windows 安装包未签名，SmartScreen 会提示未知发布者。运行时需
 | 访问密码错误 | 重新查看 `gateway/.state/access.txt`，或运行 `gateway:setup --password '新密码'` 后重启网关 |
 | 证书指纹变化 | 删除该电脑重新添加；或使用 `pairing.json` 重新建立严格信任 |
 | 第二个屏幕打不开 | 检查对应的 wayvnc 是否在 5902 端口运行，`ss -ltn` |
+| 切换标签后画面一样 | 两个 wayvnc 可能都抓取了同一个输出；用 `wayvncctl -S <socket> output-list` 看 `*`，再用 `output-set HDMI-A-2` 切到不同输出 |
 | VNC 认证失败 | 建议 wayvnc 使用 `127.0.0.1` + `enable_auth=false`，由 DLink 网关认证 |
 | 中文输入无效 | 使用文本面板的“剪贴板 + 粘贴”，不要逐字 keysym |
 | 物理 Win 键无反应 | Windows 系统快捷键拦截；改用 Alt 映射或屏幕快捷键条 |

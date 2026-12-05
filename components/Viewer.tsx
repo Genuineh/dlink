@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWakeLock } from '../lib/hooks';
 import { MOD_LABELS, NIRI_GROUPS, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
-import type { MachineProfile, RuntimeScreen, Settings } from '../lib/model';
+import { stepScreenIndex, type MachineProfile, type RuntimeScreen, type Settings } from '../lib/model';
 import { setAppFullscreen } from '../lib/transport';
 import { ClipboardSheet } from './ClipboardSheet';
 import { Icon, LogoMark } from './Icon';
@@ -45,6 +45,7 @@ export function Viewer({
 }) {
   const panes = useRef(new Map<string, PaneHandle>());
   const [activeIndex, setActiveIndex] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [statuses, setStatuses] = useState<Record<string, PaneStatus>>({});
   const [keyboardOpen, setKeyboardOpen] = useState(() => {
     if (!settings.keyboardAutoShow) return false;
@@ -87,6 +88,21 @@ export function Viewer({
   const onStatus = useCallback((id: string, status: PaneStatus) => {
     setStatuses((current) => (current[id] === status ? current : { ...current, [id]: status }));
   }, []);
+
+  const switchScreen = useCallback(
+    (delta: number) => setActiveIndex((current) => stepScreenIndex(current, screens.length, delta)),
+    [screens.length],
+  );
+
+  const toggleZoom = () => {
+    if (zoom > 1.01) {
+      setZoom(1);
+      notify('已恢复适应窗口。');
+    } else {
+      setZoom(2);
+      notify('放大模式：单指拖动平移，双指捏合缩放，轻点发送点击。');
+    }
+  };
 
   const target = useCallback((): PaneHandle | null => {
     if (!active) return null;
@@ -269,12 +285,36 @@ export function Viewer({
               gateway={gateway}
               settings={settings}
               focused={index === activeIndex}
+              zoom={zoom}
               onFocus={() => setActiveIndex(index)}
+              onSurfaceTap={() => switchScreen(1)}
+              onZoomChange={setZoom}
               onStatus={onStatus}
               register={register}
             />
           </div>
         ))}
+
+        {screens.length > 1 ? (
+          <div className="screen-switcher" role="group" aria-label="屏幕切换">
+            <button type="button" onClick={() => switchScreen(-1)} aria-label="上一块屏幕">
+              ‹
+            </button>
+            <span>{active?.name ?? '屏幕'}</span>
+            <button type="button" onClick={() => switchScreen(1)} aria-label="下一块屏幕">
+              ›
+            </button>
+          </div>
+        ) : null}
+
+        {zoom > 1.01 ? (
+          <div className="zoom-badge" role="status">
+            <span>{zoom.toFixed(1)}×</span>
+            <button type="button" onClick={() => setZoom(1)} aria-label="恢复适应窗口">
+              适应
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {!keyboardOpen ? (
@@ -295,9 +335,9 @@ export function Viewer({
             <Icon name="clipboard" size={19} />
             <span>剪贴板</span>
           </button>
-          <button type="button" onClick={() => void toggleFullscreen()}>
-            <Icon name={fullscreen ? 'minimize' : 'fullscreen'} size={19} />
-            <span>全屏</span>
+          <button type="button" className={zoom > 1.01 ? 'is-on' : ''} onClick={toggleZoom}>
+            <Icon name="zoom" size={19} />
+            <span>{zoom > 1.01 ? `${zoom.toFixed(1)}×` : '放大'}</span>
           </button>
         </div>
       ) : null}

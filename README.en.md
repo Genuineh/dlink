@@ -18,6 +18,7 @@ password**; multiple physical displays on that computer switch instantly via tab
 | Simple connect | The home screen is just IP, port, DLink access account, password, and Connect; no manual WSS URL or certificate fingerprint entry |
 | One computer, many screens | A computer appears once. After connecting, `HDMI-A-1` / `HDMI-A-2` tabs switch the visible display |
 | Instant screen switching | Inactive screens keep their RFB sessions, so switching back does not reconnect |
+| Local zoom | The mobile dock enters a local 1×–4× viewport; one-finger drag pans, pinch zooms, and a tap still clicks the remote |
 | Android PC keyboard | Full QWERTY, sticky `Mod/Ctrl/Shift/Alt`, F1–F12, arrows, symbols, Esc/Tab/Enter/Backspace |
 | niri Mod key | Super by default, configurable to Alt/Ctrl; shortcuts for terminal, close, overview, fullscreen, focus, workspaces |
 | Text / clipboard | CJK and emoji via clipboard + paste; `Ctrl+Shift+V` for terminals |
@@ -87,9 +88,21 @@ enable_auth=false
 ```
 
 ```bash
-wayvnc -C ~/.config/wayvnc/hdmi-a-1.conf -o HDMI-A-1
-wayvnc -C ~/.config/wayvnc/hdmi-a-2.conf -o HDMI-A-2
+wayvnc -C ~/.config/wayvnc/hdmi-a-1.conf -o HDMI-A-1 -S /run/user/1000/wayvncctl-hdmi-a-1
+wayvnc -C ~/.config/wayvnc/hdmi-a-2.conf -o HDMI-A-2 -S /run/user/1000/wayvncctl-hdmi-a-2
 ```
+
+Verify that each instance captures a different output:
+
+```bash
+wayvncctl -S /run/user/1000/wayvncctl-hdmi-a-1 output-list
+wayvncctl -S /run/user/1000/wayvncctl-hdmi-a-2 output-list
+```
+
+The `*` marker must point at `HDMI-A-1` for the first instance and `HDMI-A-2`
+for the second. If a display is hot-plugged after wayvnc starts, `-o` can fall
+back to the first output; switch it with
+`wayvncctl -S <socket> output-set HDMI-A-2`.
 
 > Do not expose VNC directly to the LAN. The DLink gateway owns TLS, access
 > authentication, and certificate pinning.
@@ -151,6 +164,17 @@ After connecting, the top bar shows `HDMI-A-1` / `HDMI-A-2`:
 - Tap a tab to switch the visible display
 - Both screens stay connected, so switching back does not reconnect
 - Keyboard, shortcuts, text, and clipboard apply to the active tab
+
+### 6. Zoom into the terminal
+
+On a phone, tap **Zoom** in the bottom dock to enter a 2× local viewport:
+
+- One-finger drag pans the current viewport
+- Pinch adjusts between 1× and 4×
+- A tap still sends a remote left click; dragging does not click
+- Tap **Fit** in the top-right badge, or tap the dock button again, to return to 1×
+- Zoom changes only the local viewport; the remote resolution is unchanged, and
+  1× restores normal remote touch input
 
 ## Security model
 
@@ -254,6 +278,7 @@ The installer is unsigned, so SmartScreen will warn. WebView2 is required at run
 | Wrong access password | Check `gateway/.state/access.txt`, or run `gateway:setup --password 'new'` and restart the gateway |
 | Certificate fingerprint changed | Remove and re-add the computer; or re-establish strict trust with `pairing.json` |
 | Second screen fails | Check the matching wayvnc is running on 5902 (`ss -ltn`) |
+| Both tabs show the same picture | Both wayvnc instances may capture one output; check `wayvncctl -S <socket> output-list` and `output-set HDMI-A-2` |
 | VNC authentication fails | Prefer wayvnc on `127.0.0.1` with `enable_auth=false`; authenticate at the DLink gateway |
 | CJK input fails | Use the text panel's clipboard + paste instead of Unicode keysyms |
 | Physical Win key does nothing | Windows intercepts the combination; map Mod to Alt or use the shortcut ribbon |

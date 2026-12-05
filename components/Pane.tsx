@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type RFB from '@novnc/novnc';
 import { KEYS, chordStrokes, textKeys } from '../lib/keys';
 import { QUALITY_PRESETS, type RuntimeScreen, type Settings } from '../lib/model';
 import { clearCredentials, getCredentials, setCredentials } from '../lib/session';
 import { delay, errorMessage, localWsUrl } from '../lib/transport';
+import { anchoredViewport, clampZoom, MIN_ZOOM } from '../lib/zoom';
 import { Icon } from './Icon';
 
 export type PaneStatus = 'connecting' | 'connected' | 'auth' | 'disconnected' | 'error';
@@ -26,9 +27,41 @@ interface PaneProps {
   gateway?: { username: string; password: string };
   settings: Settings;
   focused: boolean;
+  zoom: number;
   onFocus: (id: string) => void;
+  onSurfaceTap: () => void;
+  onZoomChange: (zoom: number) => void;
   onStatus: (id: string, status: PaneStatus) => void;
   register: (id: string, handle: PaneHandle | null) => void;
+}
+
+interface RfbDisplay {
+  width: number;
+  height: number;
+  scale: number;
+  viewportChangeSize(width: number, height: number): void;
+  viewportChangePos(deltaX: number, deltaY: number): void;
+  absX(x: number): number;
+  absY(y: number): number;
+}
+
+// noVNC 1.7 has no public arbitrary zoom API; Display is the internal
+// implementation behind RFB and is pinned by package.json.
+function displayOf(rfb: RFB | null): RfbDisplay | null {
+  return (rfb as unknown as { _display?: RfbDisplay } | null)?._display ?? null;
+}
+
+interface TouchGesture {
+  type: 'pending' | 'pan' | 'pinch';
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  startTime: number;
+  startZoom: number;
+  startDistance: number;
+  startSourceX: number;
+  startSourceY: number;
 }
 
 const STATUS_TEXT: Record<PaneStatus, string> = {
@@ -39,14 +72,35 @@ const STATUS_TEXT: Record<PaneStatus, string> = {
   error: '连接失败',
 };
 
-export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, register }: PaneProps) {
+function isCanvasTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest('canvas'));
+}
+
+export function Pane({
+  screen,
+  gateway,
+  settings,
+  focused,
+  zoom,
+  onFocus,
+  onSurfaceTap,
+  onZoomChange,
+  onStatus,
+  register,
+}: PaneProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const surfaceDownRef = useRef(false);
   const rfbRef = useRef<RFB | null>(null);
   const clipboardRef = useRef('');
   const retryRef = useRef(0);
   const statusRef = useRef<PaneStatus>('connecting');
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const appliedZoomRef = useRef(1);
+  const onZoomChangeRef = useRef(onZoomChange);
+  onZoomChangeRef.current = onZoomChange;
   const callbacks = useRef({ onFocus, onStatus, register });
   callbacks.current = { onFocus, onStatus, register };
 
@@ -59,6 +113,72 @@ export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, re
   const [desktopName, setDesktopName] = useState('');
 
   statusRef.current = status;
+
+  const applyZoom = useCallback(
+    (nextZoom: number, focalX?: number, focalY?: number, sourceX?: number, sourceY?: number) => {
+      const rfb = rfbRef.current;
+      const surface = surfaceRef.current;
+      const display = displayOf(rfb);
+      if (!rfb || !surface || !display || statusRef.current !== 'connected') return;
+
+      const surfaceWidth = surface.clientWidth;
+      const surfaceHeight = surface.clientHeight;
+      if (surfaceWidth < 2 || surfaceHeight < 2 || display.width < 2 || display.height < 2) return;
+
+      const z = clampZoom(nextZoom);
+      if (z <= MIN_ZOOM + 0.01) {
+        if (settingsRef.current.scaleMode === 'fit') {
+          if (!rfb.scaleViewport) rfb.scaleViewport = true;
+          if (rfb.clipViewport) rfb.clipViewport = false;
+        } else {
+          if (rfb.scaleViewport) rfb.scaleViewport = false;
+          if (!rfb.clipViewport) rfb.clipViewport = true;
+          display.scale = 1;
+          display.viewportChangeSize(surfaceWidth, surfaceHeight);
+          display.viewportChangePos(-display.absX(0), -display.absY(0));
+        }
+        zoomRef.current = 1;
+        appliedZoomRef.current = 1;
+        return;
+      }
+
+      const canvas = surface.querySelector('canvas');
+      const canvasRect = canvas?.getBoundingClientRect();
+      const surfaceRect = surface.getBoundingClientRect();
+      const fx = focalX ?? surfaceWidth / 2;
+      const fy = focalY ?? surfaceHeight / 2;
+      let sx = sourceX;
+      let sy = sourceY;
+      if (sx === undefined || sy === undefined) {
+        const offsetX = canvasRect ? canvasRect.left - surfaceRect.left : 0;
+        const offsetY = canvasRect ? canvasRect.top - surfaceRect.top : 0;
+        sx = display.absX(fx - offsetX);
+        sy = display.absY(fy - offsetY);
+      }
+
+      const next = anchoredViewport(
+        sx,
+        sy,
+        fx,
+        fy,
+        z,
+        surfaceWidth,
+        surfaceHeight,
+        display.width,
+        display.height,
+      );
+      if (rfb.scaleViewport) rfb.scaleViewport = false;
+      if (!rfb.clipViewport) rfb.clipViewport = true;
+      display.viewportChangeSize(next.w, next.h);
+      display.scale = z;
+      display.viewportChangePos(next.x - display.absX(0), next.y - display.absY(0));
+      zoomRef.current = z;
+      appliedZoomRef.current = z;
+    },
+    [],
+  );
+  const applyZoomRef = useRef(applyZoom);
+  applyZoomRef.current = applyZoom;
 
   useEffect(() => {
     callbacks.current.onStatus(screen.id, status);
@@ -112,6 +232,9 @@ export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, re
           setStatus('connected');
           setError('');
           queueMicrotask(() => rfb?.focus({ preventScroll: true }));
+          if (zoomRef.current > MIN_ZOOM + 0.01) {
+            requestAnimationFrame(() => applyZoomRef.current(zoomRef.current));
+          }
         });
         rfb.addEventListener('disconnect', (event) => {
           if (cancelled) return;
@@ -225,6 +348,7 @@ export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, re
   }, [settings.quality]);
 
   useEffect(() => {
+    if (zoomRef.current > MIN_ZOOM + 0.01) return;
     const rfb = rfbRef.current;
     if (!rfb) return;
     rfb.scaleViewport = settings.scaleMode === 'fit';
@@ -232,9 +356,188 @@ export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, re
   }, [settings.scaleMode]);
 
   useEffect(() => {
+    if (Math.abs(zoom - appliedZoomRef.current) < 0.01) return;
+    applyZoom(zoom);
+  }, [applyZoom, zoom]);
+
+  useEffect(() => {
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const observer = new ResizeObserver(() => {
+      if (zoomRef.current <= MIN_ZOOM + 0.01) return;
+      // Run after noVNC's own resize rAF so the custom viewport wins.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        applyZoomRef.current(zoomRef.current);
+      }));
+    });
+    observer.observe(surface);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const rfb = rfbRef.current;
     if (rfb) rfb.showDotCursor = settings.dotCursor;
   }, [settings.dotCursor]);
+
+  useEffect(() => {
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    let gesture: TouchGesture | null = null;
+    let surfaceRect = surface.getBoundingClientRect();
+
+    const startPinch = (touches: TouchList) => {
+      const a = touches[0];
+      const b = touches[1];
+      const display = displayOf(rfbRef.current);
+      const canvas = surface.querySelector('canvas');
+      if (!a || !b || !display || !canvas) return;
+      const canvasRect = canvas.getBoundingClientRect();
+      const midX = (a.clientX + b.clientX) / 2;
+      const midY = (a.clientY + b.clientY) / 2;
+      gesture = {
+        type: 'pinch',
+        startX: midX,
+        startY: midY,
+        lastX: midX,
+        lastY: midY,
+        startTime: Date.now(),
+        startZoom: zoomRef.current,
+        startDistance: Math.max(1, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)),
+        startSourceX: display.absX(midX - canvasRect.left),
+        startSourceY: display.absY(midY - canvasRect.top),
+      };
+    };
+
+    const clickRemote = (clientX: number, clientY: number) => {
+      const canvas = surface.querySelector('canvas');
+      if (!canvas) return;
+      const options = { bubbles: true, cancelable: true, clientX, clientY, button: 0, view: window };
+      canvas.dispatchEvent(new MouseEvent('mousedown', { ...options, buttons: 1 }));
+      // noVNC captures the mouse on mousedown. Release through its proxy so
+      // the full-screen capture element does not swallow later touches.
+      const capture = document.getElementById('noVNC_mouse_capture_elem');
+      if (capture && capture.style.display !== 'none') {
+        capture.dispatchEvent(new MouseEvent('mouseup', { ...options, buttons: 0 }));
+      } else {
+        canvas.dispatchEvent(new MouseEvent('mouseup', { ...options, buttons: 0 }));
+      }
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (zoomRef.current <= MIN_ZOOM + 0.01 || !rfbRef.current) return;
+      if (event.touches.length >= 2) {
+        event.preventDefault();
+        event.stopPropagation();
+        surfaceRect = surface.getBoundingClientRect();
+        startPinch(event.touches);
+        return;
+      }
+      if (event.touches.length === 1) {
+        const touch = event.touches[0];
+        gesture = {
+          type: 'pending',
+          startX: touch.clientX,
+          startY: touch.clientY,
+          lastX: touch.clientX,
+          lastY: touch.clientY,
+          startTime: Date.now(),
+          startZoom: zoomRef.current,
+          startDistance: 0,
+          startSourceX: 0,
+          startSourceY: 0,
+        };
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!gesture) return;
+      if (zoomRef.current <= MIN_ZOOM + 0.01) {
+        gesture = null;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (event.touches.length >= 2) {
+        if (gesture.type !== 'pinch') startPinch(event.touches);
+        const active = gesture;
+        if (!active || active.type !== 'pinch') return;
+        const a = event.touches[0];
+        const b = event.touches[1];
+        if (!a || !b) return;
+        const distance = Math.max(1, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY));
+        const nextZoom = clampZoom((active.startZoom * distance) / active.startDistance);
+        const midX = (a.clientX + b.clientX) / 2;
+        const midY = (a.clientY + b.clientY) / 2;
+        applyZoom(
+          nextZoom,
+          midX - surfaceRect.left,
+          midY - surfaceRect.top,
+          active.startSourceX,
+          active.startSourceY,
+        );
+        onZoomChangeRef.current(nextZoom);
+        return;
+      }
+
+      const touch = event.touches[0];
+      if (!touch) return;
+      if (gesture.type === 'pinch') {
+        gesture = null;
+        return;
+      }
+      if (gesture.type === 'pending') {
+        if (Math.hypot(touch.clientX - gesture.startX, touch.clientY - gesture.startY) < 8) return;
+        gesture.type = 'pan';
+        gesture.lastX = touch.clientX;
+        gesture.lastY = touch.clientY;
+        return;
+      }
+      const dx = touch.clientX - gesture.lastX;
+      const dy = touch.clientY - gesture.lastY;
+      gesture.lastX = touch.clientX;
+      gesture.lastY = touch.clientY;
+      const display = displayOf(rfbRef.current);
+      if (display) display.viewportChangePos(-dx / zoomRef.current, -dy / zoomRef.current);
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!gesture) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const active = gesture;
+      if (active.type === 'pending') {
+        const touch = event.changedTouches[0];
+        if (touch) {
+          const moved = Math.hypot(touch.clientX - active.startX, touch.clientY - active.startY);
+          if (moved < 8 && Date.now() - active.startTime < 500) {
+            clickRemote(touch.clientX, touch.clientY);
+          }
+        }
+      }
+      if (event.touches.length === 0) gesture = null;
+    };
+
+    const onTouchCancel = (event: TouchEvent) => {
+      if (!gesture) return;
+      event.preventDefault();
+      event.stopPropagation();
+      gesture = null;
+    };
+
+    surface.addEventListener('touchstart', onTouchStart, { capture: true, passive: false });
+    surface.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
+    surface.addEventListener('touchend', onTouchEnd, { capture: true, passive: false });
+    surface.addEventListener('touchcancel', onTouchCancel, { capture: true, passive: false });
+    return () => {
+      surface.removeEventListener('touchstart', onTouchStart, { capture: true });
+      surface.removeEventListener('touchmove', onTouchMove, { capture: true });
+      surface.removeEventListener('touchend', onTouchEnd, { capture: true });
+      surface.removeEventListener('touchcancel', onTouchCancel, { capture: true });
+    };
+  }, [applyZoom]);
 
   const focusPane = () => {
     callbacks.current.onFocus(screen.id);
@@ -259,7 +562,24 @@ export function Pane({ screen, gateway, settings, focused, onFocus, onStatus, re
       <div
         ref={surfaceRef}
         className={`pane-surface ${settings.scaleMode === 'actual' ? 'is-actual' : 'is-fit'}`}
-        onPointerDown={focusPane}
+        onPointerDown={(event) => {
+          surfaceDownRef.current = !isCanvasTarget(event.target);
+          focusPane();
+        }}
+        onClick={(event) => {
+          // Taps that start and end on the letterboxed background switch
+          // screens; taps on the remote canvas still go to noVNC. noVNC wraps
+          // the canvas in a full-size scroll container, so check for the
+          // canvas rather than the event target.
+          if (
+            zoomRef.current <= MIN_ZOOM + 0.01 &&
+            surfaceDownRef.current &&
+            !isCanvasTarget(event.target)
+          ) {
+            onSurfaceTap();
+          }
+          surfaceDownRef.current = false;
+        }}
       />
       <div className="pane-label">
         <span className={`status-dot status-${status}`} />

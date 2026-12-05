@@ -59,6 +59,51 @@ Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
 - The old pairing card was removed from the device after migration; pairing
   remains available through the advanced import.
 
+## 2026-12-03 screen switching update
+
+- Rebuilt the debug APK from the current tree and installed it on the same
+  vivo V2502A / Android 16 device.
+- Top `HDMI-A-1` / `HDMI-A-2` tabs are now 34 CSS px high; both tabs still
+  switch the active pane without reconnecting.
+- The bottom-right `‹ 屏幕名 ›` switcher is visible in the viewer; physical
+  prev/next taps switched both ways.
+- Tapping the black letterbox above/below the remote canvas switched screens.
+- Tapping the remote canvas itself did not switch screens, so remote mouse
+  input still reaches noVNC.
+- `pnpm test` (20 tests), `pnpm typecheck`, `pnpm build`, and the Android debug
+  build passed after the change.
+
+### Duplicate picture diagnosis
+
+- The active tab changed while both RFB canvases had the same downsampled PNG
+  hash (`4005198923`), so the client was not reusing one canvas node.
+- `wayvncctl -S /run/user/1000/wayvncctl-local output-list` and the same command
+  for `wayvncctl-hdmi2` both marked `HDMI-A-1` as the captured output.
+- `wayvncctl -S /run/user/1000/wayvncctl-hdmi2 output-set HDMI-A-2` fixed the
+  host: after the switch the two canvases hashed differently (`301013047` and
+  `324165170`) and the visible canvas region differed by 332,631 of 882,000
+  sampled pixels.
+- Root cause: host configuration (both wayvnc instances captured one output),
+  not the viewer's tab state or stream routing.
+
+## 2026-12-04 local zoom
+
+- Added a 1×–4× clipped viewport over noVNC's `Display` without changing the
+  remote resolution or reconnecting.
+- Unit tests cover zoom clamping, focal anchoring, and framebuffer edge
+  clamping (24 total tests).
+- On the vivo V2502A / Android 16 device:
+  - The mobile dock **放大** button entered 2×; the badge showed `2.0×` and the
+    active canvas became 180×285 framebuffer pixels scaled to 360×570 CSS.
+  - A two-finger pinch changed the view to 3.3× (108×171 framebuffer pixels).
+  - A one-finger drag changed the active canvas hash, confirming local panning.
+  - A tap sent synthetic mouse down/up to noVNC and released its capture proxy,
+    so subsequent taps and UI controls remained usable.
+  - **适应** returned to 1× fit (1920×1080 backing canvas at 360×202.5 CSS);
+    top tabs still switched screens at 1×.
+- 1× leaves the existing noVNC touch path untouched; zoom gestures are only
+  intercepted while zoomed in.
+
 ## End-to-end input test
 
 - Virtual keyboard rendered 51 keys at 369 CSS px viewport width.

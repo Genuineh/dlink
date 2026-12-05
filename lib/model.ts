@@ -289,6 +289,14 @@ export function mergeMachines(current: MachineProfile[], incoming: MachineProfil
   return [...byKey.values()].slice(0, 16);
 }
 
+/** Steps the active screen index and wraps around in both directions. */
+export function stepScreenIndex(index: number, count: number, delta: number): number {
+  if (count <= 0) return 0;
+  const current = Math.trunc(index) % count;
+  const next = (current + Math.trunc(delta)) % count;
+  return next < 0 ? next + count : next;
+}
+
 export function runtimeScreens(machine: MachineProfile): RuntimeScreen[] {
   return machine.screens.flatMap((screen, index) => {
     try {

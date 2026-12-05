@@ -109,6 +109,58 @@
 - **Completed**: 2026-12-02
 - **Summary**: Added Machine storage/migration, simple Home, saved-machine unlock, and viewer screen tabs. Verified on a real Android device with two live wayvnc outputs.
 
+### [T10] Android screen switching affordances
+- **ID**: T10
+- **Status**: Completed
+- **Started**: 2026-12-03
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Make multi-screen switching reachable from the Android viewer without relying only on the small top tabs.
+- **Acceptance**:
+  - [x] On-screen prev/next switcher changes the active pane without reconnecting
+  - [x] Taps on the letterboxed background switch screens; taps on the remote canvas stay remote
+  - [x] Top tabs have a larger touch target and `touch-action: manipulation`
+  - [x] Verified on the vivo Android device
+- **Related**: `components/Viewer.tsx`, `components/Pane.tsx`, `app/style.css`
+- **Depends on**: T9
+- **Completed**: 2026-12-03
+- **Summary**: Added a bottom-right `‹ 屏幕名 ›` switcher, made letterbox taps switch screens while canvas taps stay remote, enlarged the top tabs to 34px on mobile, and added a wrap-around index helper test.
+
+### [T11] Diagnose duplicate screen pictures
+- **ID**: T11
+- **Status**: Completed
+- **Started**: 2026-12-03
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Screen tabs changed the active pane but both canvases showed the same picture. Identify whether the client reuses a stream or the host exposes the same output twice.
+- **Acceptance**:
+  - [x] Both noVNC canvases had identical downsampled PNG hashes while tabs switched
+  - [x] Confirmed both wayvnc instances were capturing HDMI-A-1
+  - [x] `output-set HDMI-A-2` on the 5902 instance made the canvas hashes and visible screenshots differ
+  - [x] Documented `output-list` / `output-set` verification in both READMEs
+- **Related**: `README.md`, `README.en.md`, `docs/verification.md`
+- **Depends on**: T10
+- **Completed**: 2026-12-03
+- **Summary**: The client was switching correctly; the host's 5902 wayvnc was still capturing HDMI-A-1, so both RFB streams carried the same desktop. Switched the running instance to HDMI-A-2 and added per-instance `-S` plus output verification instructions.
+
+### [T12] Android local zoom for the remote screen
+- **ID**: T12
+- **Status**: Completed
+- **Started**: 2026-12-04
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Terminal text is unreadable when a 1920×1080 desktop is fit into a phone viewport. Add a session zoom that enlarges a local region without changing the remote resolution.
+- **Acceptance**:
+  - [x] Clipped viewport math is unit tested, including focal anchoring and edge clamping
+  - [x] Mobile dock enters/leaves zoom; the badge shows the current factor
+  - [x] One-finger drag pans, two-finger pinch changes 1×–4×, and a tap sends a remote click
+  - [x] At 1× the existing remote touch and screen-switch behavior is unchanged
+  - [x] Verified on the vivo Android device
+- **Related**: `lib/zoom.ts`, `components/Pane.tsx`, `components/Viewer.tsx`, `app/style.css`
+- **Depends on**: T10
+- **Completed**: 2026-12-04
+- **Summary**: Added a 1×–4× clipped local viewport on noVNC's Display, a dock zoom toggle, a factor badge with Fit, pinch-to-zoom anchored at the gesture midpoint, one-finger panning, and tap-to-click synthesis. Verified 2× entry, 3.3× pinch, panning, remote taps, Fit reset, and unchanged 1× tab switching on the vivo device.
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation

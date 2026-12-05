@@ -26,7 +26,8 @@ export type IconName =
   | 'trash'
   | 'upload'
   | 'wifi'
-  | 'wifi-off';
+  | 'wifi-off'
+  | 'zoom';
 
 const paths: Record<IconName, ReactNode> = {
   'arrow-left': <><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></>,
@@ -55,6 +56,7 @@ const paths: Record<IconName, ReactNode> = {
   upload: <><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></>,
   wifi: <><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10.5 10.5 0 0 1 14 0M8.5 15.5a5.5 5.5 0 0 1 7 0" /><circle cx="12" cy="19" r="1" fill="currentColor" /></>,
   'wifi-off': <><path d="M2 8.5a15 15 0 0 1 6.4-3.1M15 5.6a15 15 0 0 1 7 2.9M5 12a10.5 10.5 0 0 1 3.2-2M15.8 10a10.5 10.5 0 0 1 3.2 2M8.5 15.5a5.5 5.5 0 0 1 7 0" /><circle cx="12" cy="19" r="1" fill="currentColor" /><path d="m3 3 18 18" /></>,
+  zoom: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4M8 11h6M11 8v6" /></>,
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {

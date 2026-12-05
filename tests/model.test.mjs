@@ -63,7 +63,7 @@ test('merging profiles updates the same pinned endpoint instead of duplicating i
   assert.equal(merged.find((item) => item.id === 'one')?.name, 'Renamed');
 });
 
-import { machinesFromProfiles, mergeMachines, runtimeScreens, sanitizeMachines } from '../lib/model.ts';
+import { machinesFromProfiles, mergeMachines, runtimeScreens, sanitizeMachines, stepScreenIndex } from '../lib/model.ts';
 
 const machine = {
   id: 'desk',
@@ -108,4 +108,13 @@ test('merging machines keeps the saved id and updates screen paths', () => {
   assert.equal(merged.length, 1);
   assert.equal(merged[0].id, 'desk');
   assert.equal(merged[0].screens[0].path, '/newpath12');
+});
+
+test('screen stepping wraps in both directions and is safe for one screen', () => {
+  assert.equal(stepScreenIndex(0, 2, 1), 1);
+  assert.equal(stepScreenIndex(1, 2, 1), 0);
+  assert.equal(stepScreenIndex(0, 2, -1), 1);
+  assert.equal(stepScreenIndex(2, 3, 1), 0);
+  assert.equal(stepScreenIndex(5, 0, 1), 0);
+  assert.equal(stepScreenIndex(0, 3, -4), 2);
 });
