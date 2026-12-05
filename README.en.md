@@ -19,6 +19,7 @@ password**; multiple physical displays on that computer switch instantly via tab
 | One computer, many screens | A computer appears once. After connecting, `HDMI-A-1` / `HDMI-A-2` tabs switch the visible display |
 | Instant screen switching | Inactive screens keep their RFB sessions, so switching back does not reconnect |
 | Local zoom | The mobile dock enters a local 1×–4× viewport; one-finger drag pans, pinch zooms, and a tap still clicks the remote |
+| Windows Mod substitute | Settings can map local `CapsLock`, right `Alt`, or right `Ctrl` to the remote Mod, bypassing Windows interception of `Win+…` |
 | Android PC keyboard | Full QWERTY, sticky `Mod/Ctrl/Shift/Alt`, F1–F12, arrows, symbols, Esc/Tab/Enter/Backspace |
 | niri Mod key | Super by default, configurable to Alt/Ctrl; shortcuts for terminal, close, overview, fullscreen, focus, workspaces |
 | Text / clipboard | CJK and emoji via clipboard + paste; `Ctrl+Shift+V` for terminals |
@@ -201,6 +202,10 @@ authenticate.
   Android hardware keys were verified.
 - **niri Mod**: sends `Super_L` by default. Windows reserves some `Win+…` combinations;
   switch Mod to Alt and update the niri configuration if needed.
+- **Windows physical Mod**: Settings → Input → Local Mod key maps `CapsLock`, right
+  `Alt`, or right `Ctrl` to the remote Mod, so chords never depend on the
+  intercepted Win key. The mapped key is not forwarded itself while a screen is
+  focused, and typing in DLink's own fields is unaffected.
 - **Shortcut panel**: terminal, close, overview, fullscreen, maximize column, tabbed
   column, focus movement, workspaces, and more.
 - **Text input**: use clipboard + paste for CJK/emoji; terminals can use `Ctrl+Shift+V`.
@@ -282,6 +287,7 @@ The installer is unsigned, so SmartScreen will warn. WebView2 is required at run
 | VNC authentication fails | Prefer wayvnc on `127.0.0.1` with `enable_auth=false`; authenticate at the DLink gateway |
 | CJK input fails | Use the text panel's clipboard + paste instead of Unicode keysyms |
 | Physical Win key does nothing | Windows intercepts the combination; map Mod to Alt or use the shortcut ribbon |
+| Windows `Win+…` conflicts | In Settings → Input → Local Mod key, pick `CapsLock`, right `Alt`, or right `Ctrl`; holding it sends the remote `Mod` without the intercepted Win key |
 | No screen tabs | The computer has only one configured screen, or `/api/info` returned fewer screens |
 
 ## Known limitations

@@ -5,6 +5,7 @@ import {
   MOD_KEY_IDS,
   NIRI_GROUPS,
   chordStrokes,
+  localModMapping,
   resolveKeys,
   shortcutLabel,
   textKeys,
@@ -37,6 +38,13 @@ test('chords release modifiers in reverse order', () => {
 test('committed IME text becomes X11 keysyms by Unicode code point', () => {
   assert.deepEqual(textKeys('a中😀\n\t'), [97, 0x01004e2d, 0x0101f600, 0xff0d, 0xff09]);
   assert.equal(typeStrokes('a')[0].code, '');
+});
+
+test('local Mod alternatives map to distinct physical keys', () => {
+  assert.equal(localModMapping('off'), null);
+  assert.deepEqual(localModMapping('capslock'), { code: 'CapsLock', key: 'CapsLock' });
+  assert.deepEqual(localModMapping('rightalt'), { code: 'AltRight', key: 'AltGraph' });
+  assert.deepEqual(localModMapping('rightctrl'), { code: 'ControlRight', key: 'Control' });
 });
 
 test('every shortcut points at a defined key and niri essentials exist', () => {

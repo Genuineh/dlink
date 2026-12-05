@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWakeLock } from '../lib/hooks';
-import { MOD_LABELS, NIRI_GROUPS, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
+import { LOCAL_MOD_LABELS, MOD_LABELS, NIRI_GROUPS, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
 import { stepScreenIndex, type MachineProfile, type RuntimeScreen, type Settings } from '../lib/model';
 import { setAppFullscreen } from '../lib/transport';
 import { ClipboardSheet } from './ClipboardSheet';
@@ -263,6 +263,14 @@ export function Viewer({
       <div className="viewer-status">
         <span className={`status-dot status-${activeStatus ?? 'connecting'}`} />
         <span>{MOD_LABELS[settings.modKey]} = niri Mod</span>
+        {settings.localMod !== 'off' ? (
+          <>
+            <span className="dot-separator">·</span>
+            <span>
+              {LOCAL_MOD_LABELS[settings.localMod]} = 本地 Mod
+            </span>
+          </>
+        ) : null}
         <span className="dot-separator">·</span>
         <span>{active?.name ?? '屏幕'}</span>
         {activeStatus && activeStatus !== 'connected' ? (

@@ -161,6 +161,22 @@
 - **Completed**: 2026-12-04
 - **Summary**: Added a 1×–4× clipped local viewport on noVNC's Display, a dock zoom toggle, a factor badge with Fit, pinch-to-zoom anchored at the gesture midpoint, one-finger panning, and tap-to-click synthesis. Verified 2× entry, 3.3× pinch, panning, remote taps, Fit reset, and unchanged 1× tab switching on the vivo device.
 
+### [T13] Windows local Mod substitute
+- **ID**: T13
+- **Status**: In Progress
+- **Started**: 2026-12-05
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Windows reserves `Win+…` combinations, so physical-keyboard niri chords never reach the remote desktop. Add a configurable local key that is forwarded as the remote Mod.
+- **Acceptance**:
+  - [x] Settings stores `localMod` with validation and a safe default
+  - [x] `localModMapping()` is unit tested for every option
+  - [x] Mapped key sends the configured remote Mod while the remote canvas has focus
+  - [x] Inputs in DLink dialogs are not intercepted
+  - [ ] Verified with a physical keyboard on Windows
+- **Related**: `lib/keys.ts`, `lib/model.ts`, `components/Pane.tsx`, `components/SettingsDialog.tsx`, `README.md`
+- **Depends on**: T12
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation

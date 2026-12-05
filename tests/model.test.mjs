@@ -51,6 +51,10 @@ test('settings are merged with validation and safe defaults', () => {
   assert.equal(merged.haptics, false);
   assert.equal(merged.broadcastInput, true);
   assert.equal(merged.stickyModifiers, DEFAULT_SETTINGS.stickyModifiers);
+  assert.equal(merged.localMod, 'off');
+  assert.equal(sanitizeSettings({ localMod: 'capslock' }).localMod, 'capslock');
+  assert.equal(sanitizeSettings({ localMod: 'rightalt' }).localMod, 'rightalt');
+  assert.equal(sanitizeSettings({ localMod: 'hyper' }).localMod, 'off');
   assert.equal(sanitizeSettings({ modKey: 'hyper', quality: 'ultra' }).modKey, 'super');
   assert.equal(QUALITY_PRESETS.fast.qualityLevel, 3);
 });

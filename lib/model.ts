@@ -1,6 +1,6 @@
 import { hostForUrl, normalizeFingerprint, normalizeHost, splitEndpoint } from './endpoint.ts';
 import { layoutFor, type GridPreference } from './layout.ts';
-import type { ModKey } from './keys.ts';
+import { LOCAL_MOD_KEYS, type LocalModKey, type ModKey } from './keys.ts';
 
 export interface ScreenProfile {
   id: string;
@@ -16,6 +16,7 @@ export type QualityPreset = 'sharp' | 'balanced' | 'fast' | 'low';
 
 export interface Settings {
   modKey: ModKey;
+  localMod: LocalModKey;
   quality: QualityPreset;
   scaleMode: 'fit' | 'actual';
   grid: GridPreference;
@@ -28,6 +29,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   modKey: 'super',
+  localMod: 'off',
   quality: 'sharp',
   scaleMode: 'fit',
   grid: 'auto',
@@ -98,10 +100,14 @@ export function sanitizeSettings(value: unknown): Settings {
   const grid = GRIDS.includes(value.grid as GridPreference)
     ? (value.grid as GridPreference)
     : DEFAULT_SETTINGS.grid;
+  const localMod = LOCAL_MOD_KEYS.includes(value.localMod as LocalModKey)
+    ? (value.localMod as LocalModKey)
+    : DEFAULT_SETTINGS.localMod;
   const bool = (key: keyof Settings, fallback: boolean) =>
     typeof value[key] === 'boolean' ? (value[key] as boolean) : fallback;
   return {
     modKey,
+    localMod,
     quality,
     scaleMode: value.scaleMode === 'actual' ? 'actual' : 'fit',
     grid,

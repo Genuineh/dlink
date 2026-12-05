@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type RFB from '@novnc/novnc';
-import { KEYS, chordStrokes, textKeys } from '../lib/keys';
+import { KEYS, MOD_KEY_IDS, chordStrokes, localModMapping, textKeys } from '../lib/keys';
 import { QUALITY_PRESETS, type RuntimeScreen, type Settings } from '../lib/model';
 import { clearCredentials, getCredentials, setCredentials } from '../lib/session';
 import { delay, errorMessage, localWsUrl } from '../lib/transport';
@@ -378,6 +378,65 @@ export function Pane({
     const rfb = rfbRef.current;
     if (rfb) rfb.showDotCursor = settings.dotCursor;
   }, [settings.dotCursor]);
+
+  useEffect(() => {
+    const surface = surfaceRef.current;
+    const mapping = localModMapping(settings.localMod);
+    if (!surface || !mapping || !focused) return;
+    const modKey = KEYS[MOD_KEY_IDS[settings.modKey]];
+    if (!modKey) return;
+    let held = false;
+
+    const isEditable = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      return (
+        target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+      );
+    };
+
+    // Only remap while the remote canvas owns focus; DLink's own controls and
+    // fields must keep their normal keyboard behavior.
+    const remoteHasFocus = () => {
+      const active = document.activeElement;
+      return active instanceof Element && surface.contains(active) && Boolean(active.closest('canvas'));
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== mapping.code) return;
+      if (isEditable(event.target) || !remoteHasFocus()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.repeat || held) return;
+      held = true;
+      rfbRef.current?.sendKey(modKey.keysym, modKey.code, true);
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== mapping.code) return;
+      if (!held) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      held = false;
+      rfbRef.current?.sendKey(modKey.keysym, modKey.code, false);
+    };
+
+    const onBlur = () => {
+      if (!held) return;
+      held = false;
+      rfbRef.current?.sendKey(modKey.keysym, modKey.code, false);
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      onBlur();
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [focused, settings.localMod, settings.modKey]);
 
   useEffect(() => {
     const surface = surfaceRef.current;

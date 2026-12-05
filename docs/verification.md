@@ -104,6 +104,16 @@ Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
 - 1× leaves the existing noVNC touch path untouched; zoom gestures are only
   intercepted while zoomed in.
 
+## 2026-12-05 Windows Mod substitute
+
+- `localMod` setting and `localModMapping()` added with unit tests
+  (`off` / `CapsLock` / right `Alt` / right `Ctrl`).
+- The mapped key is forwarded as the configured remote Mod only while the
+  remote canvas owns focus; DLink's own inputs are untouched.
+- Web check: the settings dialog shows the new selector, persists the value,
+  and simulated `CapsLock` events do not affect input fields.
+- Not yet verified with a real Windows installation and physical keyboard.
+
 ## End-to-end input test
 
 - Virtual keyboard rendered 51 keys at 369 CSS px viewport width.

@@ -1,5 +1,21 @@
 export type ModKey = 'super' | 'alt' | 'ctrl';
 
+/**
+ * Local key forwarded as the remote niri Mod while a screen is focused.
+ * Windows swallows `Win+…` combinations before the app sees them, so physical
+ * keyboard users on Windows need a non-intercepted substitute.
+ */
+export type LocalModKey = 'off' | 'capslock' | 'rightalt' | 'rightctrl';
+
+export const LOCAL_MOD_LABELS: Record<LocalModKey, string> = {
+  off: '关闭',
+  capslock: 'CapsLock',
+  rightalt: '右 Alt',
+  rightctrl: '右 Ctrl',
+};
+
+export const LOCAL_MOD_KEYS: LocalModKey[] = ['off', 'capslock', 'rightalt', 'rightctrl'];
+
 export interface KeyDef {
   id: string;
   label: string;
@@ -32,6 +48,23 @@ export const MOD_KEY_IDS: Record<ModKey, string> = {
   alt: 'AltLeft',
   ctrl: 'ControlLeft',
 };
+
+/**
+ * Maps a local key event to the remote Mod key. Used on Windows, where the
+ * OS swallows `Win+…` combinations before the app can forward them.
+ */
+export function localModMapping(localMod: LocalModKey): { code: string; key: string } | null {
+  switch (localMod) {
+    case 'capslock':
+      return { code: 'CapsLock', key: 'CapsLock' };
+    case 'rightalt':
+      return { code: 'AltRight', key: 'AltGraph' };
+    case 'rightctrl':
+      return { code: 'ControlRight', key: 'Control' };
+    default:
+      return null;
+  }
+}
 
 export const MOD_LABELS: Record<ModKey, string> = {
   super: 'Super',

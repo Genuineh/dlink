@@ -1,6 +1,6 @@
 'use client';
 
-import { MOD_LABELS, type ModKey } from '../lib/keys';
+import { LOCAL_MOD_KEYS, LOCAL_MOD_LABELS, MOD_LABELS, type ModKey } from '../lib/keys';
 import {
   QUALITY_PRESETS,
   type QualityPreset,
@@ -81,6 +81,24 @@ export function SettingsDialog({
           </div>
           <small className="form-hint">
             默认对应 niri 的 <code>Mod</code>（Super）。Windows 会拦截部分 Win 组合键，冲突时可改用 Alt，并同步修改 niri。
+          </small>
+        </div>
+        <div className="field">
+          <span>本地 Mod 替代键</span>
+          <div className="segmented" role="group" aria-label="本地 Mod 替代键">
+            {LOCAL_MOD_KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={settings.localMod === key ? 'is-on' : ''}
+                onClick={() => update('localMod', key)}
+              >
+                {LOCAL_MOD_LABELS[key]}
+              </button>
+            ))}
+          </div>
+          <small className="form-hint">
+            物理键盘上按住此键等于按住远端 <code>Mod</code>，绕过 Windows 对 <code>Win+…</code> 的拦截。仅当前画面聚焦时生效，输入框不受影响；该键本身不再发送原功能（例如右 Ctrl 不再当 Ctrl），另一个 Ctrl/Alt 仍照常使用。
           </small>
         </div>
         <Toggle
