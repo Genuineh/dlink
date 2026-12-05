@@ -32,6 +32,7 @@ export function Viewer({
   gateway,
   settings,
   onSettingsOpen,
+  onShortcutsOpen,
   onExit,
   notify,
 }: {
@@ -40,6 +41,7 @@ export function Viewer({
   gateway?: { username: string; password: string };
   settings: Settings;
   onSettingsOpen: () => void;
+  onShortcutsOpen: () => void;
   onExit: () => void;
   notify: (message: string) => void;
 }) {
@@ -178,7 +180,10 @@ export function Viewer({
 
   const connectedCount = screens.filter((screen) => statuses[screen.id] === 'connected').length;
   const activeStatus = active ? statuses[active.id] : undefined;
-  const quickShortcuts = useMemo(() => QUICK_SHORTCUTS, []);
+  const quickShortcuts = useMemo(
+    () => [...settings.customShortcuts.slice(0, 4), ...QUICK_SHORTCUTS],
+    [settings.customShortcuts],
+  );
 
   const openClipboard = () => {
     setRemoteClipboard(active ? panes.current.get(active.id)?.remoteClipboard() ?? '' : '');
@@ -368,7 +373,16 @@ export function Viewer({
       ) : null}
 
       {shortcutSheet ? (
-        <ShortcutSheet modKey={settings.modKey} onSend={sendShortcut} onClose={() => setShortcutSheet(false)} />
+        <ShortcutSheet
+          modKey={settings.modKey}
+          customShortcuts={settings.customShortcuts}
+          onSend={sendShortcut}
+          onEditCustom={() => {
+            setShortcutSheet(false);
+            onShortcutsOpen();
+          }}
+          onClose={() => setShortcutSheet(false)}
+        />
       ) : null}
       {textSheet ? <TextSheet onClose={() => setTextSheet(false)} onType={typeText} onPaste={pasteText} /> : null}
       {clipboardSheet ? (

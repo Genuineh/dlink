@@ -36,12 +36,14 @@ export function SettingsDialog({
   settings,
   machines,
   onChange,
+  onOpenShortcuts,
   onClose,
   onClearAll,
 }: {
   settings: Settings;
   machines: MachineProfile[];
   onChange: (settings: Settings) => void;
+  onOpenShortcuts: () => void;
   onClose: () => void;
   onClearAll: () => void;
 }) {
@@ -100,6 +102,19 @@ export function SettingsDialog({
           <small className="form-hint">
             物理键盘上按住此键等于按住远端 <code>Mod</code>，绕过 Windows 对 <code>Win+…</code> 的拦截。仅当前画面聚焦时生效，输入框不受影响；该键本身不再发送原功能（例如右 Ctrl 不再当 Ctrl），另一个 Ctrl/Alt 仍照常使用。
           </small>
+        </div>
+        <div className="field">
+          <span>自定义组合键</span>
+          <div className="shortcut-editor-entry">
+            <span className="form-hint">
+              {settings.customShortcuts.length
+                ? `已配置 ${settings.customShortcuts.length} 条，点击编辑。`
+                : '录制任意按键组合，例如 Mod+Shift+Enter。'}
+            </span>
+            <button type="button" className="button button-secondary button-small" onClick={onOpenShortcuts}>
+              <Icon name="command" size={14} /> 编辑组合
+            </button>
+          </div>
         </div>
         <Toggle
           label="粘滞修饰键"

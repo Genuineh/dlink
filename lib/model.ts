@@ -1,6 +1,7 @@
 import { hostForUrl, normalizeFingerprint, normalizeHost, splitEndpoint } from './endpoint.ts';
 import { layoutFor, type GridPreference } from './layout.ts';
 import { LOCAL_MOD_KEYS, type LocalModKey, type ModKey } from './keys.ts';
+import { sanitizeCustomShortcuts, type CustomShortcut } from './shortcuts.ts';
 
 export interface ScreenProfile {
   id: string;
@@ -17,6 +18,7 @@ export type QualityPreset = 'sharp' | 'balanced' | 'fast' | 'low';
 export interface Settings {
   modKey: ModKey;
   localMod: LocalModKey;
+  customShortcuts: CustomShortcut[];
   quality: QualityPreset;
   scaleMode: 'fit' | 'actual';
   grid: GridPreference;
@@ -30,6 +32,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   modKey: 'super',
   localMod: 'off',
+  customShortcuts: [],
   quality: 'sharp',
   scaleMode: 'fit',
   grid: 'auto',
@@ -108,6 +111,7 @@ export function sanitizeSettings(value: unknown): Settings {
   return {
     modKey,
     localMod,
+    customShortcuts: sanitizeCustomShortcuts(value.customShortcuts),
     quality,
     scaleMode: value.scaleMode === 'actual' ? 'actual' : 'fit',
     grid,

@@ -1,6 +1,6 @@
 'use client';
 
-import { type Shortcut } from '../lib/keys';
+import { shortcutLabel, type Shortcut } from '../lib/keys';
 import { Icon } from './Icon';
 
 export function ShortcutChip({
@@ -18,10 +18,10 @@ export function ShortcutChip({
       className={`shortcut-chip${compact ? ' is-compact' : ''}`}
       onPointerDown={(event) => event.preventDefault()}
       onClick={() => onSend(shortcut)}
-      title={`${shortcut.label} · ${shortcut.keys.join('+')}`}
+      title={`${shortcut.label} · ${shortcutLabel(shortcut.keys)}`}
     >
       <span>{shortcut.label}</span>
-      <kbd>{shortcut.keys.map((key) => (key === 'Mod' ? 'Mod' : key.replace(/^(Key|Digit)/, '').replace(/Left$/, ''))).join('+')}</kbd>
+      <kbd>{shortcutLabel(shortcut.keys)}</kbd>
     </button>
   );
 }

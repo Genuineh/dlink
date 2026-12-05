@@ -23,6 +23,7 @@ import { Home, type ConnectInput } from './Home';
 import { Icon, LogoMark } from './Icon';
 import { PairingDialog } from './PairingDialog';
 import { SettingsDialog } from './SettingsDialog';
+import { ShortcutEditor } from './ShortcutEditor';
 import { Toast } from './Toast';
 import { UnlockDialog } from './UnlockDialog';
 import { Viewer } from './Viewer';
@@ -53,6 +54,7 @@ export default function App() {
   const [unlockMachine, setUnlockMachine] = useState<MachineProfile | null>(null);
   const [showPairing, setShowPairing] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
 
   useEffect(() => {
@@ -283,6 +285,7 @@ export default function App() {
           gateway={viewer.gateway}
           settings={settings}
           onSettingsOpen={() => setShowSettings(true)}
+          onShortcutsOpen={() => setShowShortcuts(true)}
           onExit={exit}
           notify={notify}
         />
@@ -314,8 +317,21 @@ export default function App() {
           settings={settings}
           machines={machines}
           onChange={setSettings}
+          onOpenShortcuts={() => {
+            setShowSettings(false);
+            setShowShortcuts(true);
+          }}
           onClose={() => setShowSettings(false)}
           onClearAll={clearAll}
+        />
+      ) : null}
+      {showShortcuts ? (
+        <ShortcutEditor
+          modKey={settings.modKey}
+          localMod={settings.localMod}
+          shortcuts={settings.customShortcuts}
+          onSave={(customShortcuts) => setSettings((current) => ({ ...current, customShortcuts }))}
+          onClose={() => setShowShortcuts(false)}
         />
       ) : null}
 

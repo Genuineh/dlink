@@ -1,18 +1,27 @@
 'use client';
 
 import { MOD_LABELS, NIRI_GROUPS, shortcutLabel, type ModKey, type Shortcut } from '../lib/keys';
+import type { CustomShortcut } from '../lib/shortcuts';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 
 export function ShortcutSheet({
   modKey,
+  customShortcuts,
   onSend,
+  onEditCustom,
   onClose,
 }: {
   modKey: ModKey;
+  customShortcuts: CustomShortcut[];
   onSend: (shortcut: Shortcut) => void;
+  onEditCustom: () => void;
   onClose: () => void;
 }) {
+  const groups = customShortcuts.length
+    ? [{ id: 'custom', label: '自定义', shortcuts: customShortcuts }, ...NIRI_GROUPS]
+    : NIRI_GROUPS;
+
   return (
     <Modal
       title="niri 快捷键"
@@ -20,13 +29,18 @@ export function ShortcutSheet({
       onClose={onClose}
       wide
       footer={
-        <p className="sheet-note">
-          Windows 会拦截部分 <code>Win+…</code> 组合。若物理键盘冲突，可在设置中把 Mod 映射为 Alt，并在 niri 配置中同步修改。
-        </p>
+        <div className="modal-actions">
+          <p className="sheet-note">
+            物理键盘冲突可在设置里改用 Alt，或配置本地 Mod 替代键。
+          </p>
+          <button type="button" className="button button-secondary button-small" onClick={onEditCustom}>
+            <Icon name="plus" size={14} /> 自定义组合
+          </button>
+        </div>
       }
     >
       <div className="shortcut-groups">
-        {NIRI_GROUPS.map((group) => (
+        {groups.map((group) => (
           <section key={group.id} className="shortcut-group">
             <h3>{group.label}</h3>
             <div className="shortcut-grid">
@@ -67,7 +81,7 @@ export function ShortcutSheet({
                 }
               >
                 <span>{item.label}</span>
-                <kbd>{item.keys.map((key) => (key === 'Mod' ? 'Mod' : key.replace(/^(Key|Digit)/, '').replace(/Left$/, ''))).join('+')}</kbd>
+                <kbd>{shortcutLabel(item.keys)}</kbd>
               </button>
             ))}
           </div>

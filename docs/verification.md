@@ -114,6 +114,21 @@ Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
   and simulated `CapsLock` events do not affect input fields.
 - Not yet verified with a real Windows installation and physical keyboard.
 
+## 2026-12-05 custom shortcut chords
+
+- Added `lib/shortcuts.ts` with normalization (known keys only, max six, at
+  least one non-modifier), sanitization (de-dupe by chord, cap 32), and
+  upsert/remove helpers; covered by `tests/shortcuts.test.mjs`.
+- Added a recorder that captures `KeyboardEvent.code` for modifiers first and
+  finishes on the main key, maps the local Mod substitute to `Mod`, and offers
+  Insert Mod / pause / clear.
+- The editor is reachable from Settings and from the shortcut panel; saved
+  chords appear in the ribbon (first four) and in a Custom group in the panel.
+- Browser verification: recorded `Ctrl+Alt+Enter` and `Mod+Enter`, edited a
+  chord to `Mod+T`, saw both in the ribbon and panel, and confirmed the toast
+  when sending.
+- Android verification with the virtual keyboard is still pending.
+
 ## End-to-end input test
 
 - Virtual keyboard rendered 51 keys at 369 CSS px viewport width.

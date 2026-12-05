@@ -20,6 +20,7 @@ password**; multiple physical displays on that computer switch instantly via tab
 | Instant screen switching | Inactive screens keep their RFB sessions, so switching back does not reconnect |
 | Local zoom | The mobile dock enters a local 1×–4× viewport; one-finger drag pans, pinch zooms, and a tap still clicks the remote |
 | Windows Mod substitute | Settings can map local `CapsLock`, right `Alt`, or right `Ctrl` to the remote Mod, bypassing Windows interception of `Win+…` |
+| Custom shortcuts | Record any chord, name it, and it appears in the shortcut ribbon and panel; tapping sends it to the active screen |
 | Android PC keyboard | Full QWERTY, sticky `Mod/Ctrl/Shift/Alt`, F1–F12, arrows, symbols, Esc/Tab/Enter/Backspace |
 | niri Mod key | Super by default, configurable to Alt/Ctrl; shortcuts for terminal, close, overview, fullscreen, focus, workspaces |
 | Text / clipboard | CJK and emoji via clipboard + paste; `Ctrl+Shift+V` for terminals |
@@ -206,6 +207,10 @@ authenticate.
   `Alt`, or right `Ctrl` to the remote Mod, so chords never depend on the
   intercepted Win key. The mapped key is not forwarded itself while a screen is
   focused, and typing in DLink's own fields is unaffected.
+- **Custom shortcuts**: Settings → Input → Edit shortcuts, or the shortcut panel's
+  "Custom" button. Hold modifiers, then press the main key; name the chord, and it
+  appears in the shortcut ribbon and panel. `Esc` cancels recording, and
+  "Insert Mod" adds the remote Mod when recording on a keyboard that cannot send it.
 - **Shortcut panel**: terminal, close, overview, fullscreen, maximize column, tabbed
   column, focus movement, workspaces, and more.
 - **Text input**: use clipboard + paste for CJK/emoji; terminals can use `Ctrl+Shift+V`.

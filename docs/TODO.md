@@ -179,6 +179,24 @@
 - **Completed**: 2026-12-05
 - **Summary**: Added `localMod` settings, a `localModMapping()` helper, focus-scoped key remapping in `Pane`, a Settings selector, viewer status text, and docs. Windows CI build passed and the installer was published; local physical-keyboard verification on Windows is still open.
 
+### [T14] User-defined shortcut chords
+- **ID**: T14
+- **Status**: Completed
+- **Started**: 2026-12-05
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Let users record, name, edit, and send arbitrary key chords instead of being limited to the built-in niri list.
+- **Acceptance**:
+  - [x] Recording accepts modifiers then a main key, and supports Mod insertion
+  - [x] Chords require a non-modifier key, reject unknown keys, and cap at six keys
+  - [x] Stored list is validated, de-duplicated, and capped at 32 entries
+  - [x] Editor is reachable from Settings and from the shortcut panel
+  - [x] Custom chords appear in the shortcut ribbon and panel and send on tap
+  - [x] Unit tests cover normalization, sanitization, and upsert/remove
+  - [ ] Verified on the Android device with the virtual keyboard
+- **Related**: `lib/shortcuts.ts`, `components/ShortcutRecorder.tsx`, `components/ShortcutEditor.tsx`, `components/ShortcutSheet.tsx`, `components/Viewer.tsx`
+- **Depends on**: T13
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation
