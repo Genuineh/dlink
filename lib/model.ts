@@ -2,6 +2,7 @@ import { hostForUrl, normalizeFingerprint, normalizeHost, splitEndpoint } from '
 import { layoutFor, type GridPreference } from './layout.ts';
 import { LOCAL_MOD_KEYS, type LocalModKey, type ModKey } from './keys.ts';
 import { sanitizeCustomShortcuts, type CustomShortcut } from './shortcuts.ts';
+import type { TextMode } from './textInput.ts';
 
 export interface ScreenProfile {
   id: string;
@@ -19,6 +20,9 @@ export interface Settings {
   modKey: ModKey;
   localMod: LocalModKey;
   customShortcuts: CustomShortcut[];
+  inputMode: TextMode;
+  inputTerminal: boolean;
+  inputSendEnter: boolean;
   quality: QualityPreset;
   scaleMode: 'fit' | 'actual';
   grid: GridPreference;
@@ -33,6 +37,9 @@ export const DEFAULT_SETTINGS: Settings = {
   modKey: 'super',
   localMod: 'off',
   customShortcuts: [],
+  inputMode: 'auto',
+  inputTerminal: false,
+  inputSendEnter: true,
   quality: 'sharp',
   scaleMode: 'fit',
   grid: 'auto',
@@ -112,6 +119,9 @@ export function sanitizeSettings(value: unknown): Settings {
     modKey,
     localMod,
     customShortcuts: sanitizeCustomShortcuts(value.customShortcuts),
+    inputMode: value.inputMode === 'paste' || value.inputMode === 'type' ? value.inputMode : 'auto',
+    inputTerminal: bool('inputTerminal', DEFAULT_SETTINGS.inputTerminal),
+    inputSendEnter: bool('inputSendEnter', DEFAULT_SETTINGS.inputSendEnter),
     quality,
     scaleMode: value.scaleMode === 'actual' ? 'actual' : 'fit',
     grid,

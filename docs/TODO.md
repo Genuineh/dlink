@@ -197,6 +197,24 @@
 - **Related**: `lib/shortcuts.ts`, `components/ShortcutRecorder.tsx`, `components/ShortcutEditor.tsx`, `components/ShortcutSheet.tsx`, `components/Viewer.tsx`
 - **Depends on**: T13
 
+### [T15] Fast input-method bridge
+- **ID**: T15
+- **Status**: Completed
+- **Started**: 2026-12-06
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: Typing CJK through the virtual keyboard required opening a modal, toggling a mode, and submitting; add a persistent input bar where the system IME composes locally and Enter sends.
+- **Acceptance**:
+  - [x] Dock entry toggles a persistent input bar instead of a modal
+  - [x] IME composition is never interrupted; Enter sends, Shift+Enter inserts a newline
+  - [x] Mode (auto/paste/type), terminal paste, and send-Enter persist in settings
+  - [x] Multi-line paste sends one paste per line with remote Enter presses
+  - [x] Per-character typing no longer sleeps 6 ms between keys
+  - [x] Unit tests cover chunking and mode sanitization
+  - [ ] Verified on the Android device with a real IME
+- **Related**: `components/QuickInput.tsx`, `lib/textInput.ts`, `components/Pane.tsx`, `lib/model.ts`
+- **Depends on**: T14
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation

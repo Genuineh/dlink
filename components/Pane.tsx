@@ -15,6 +15,7 @@ export interface PaneHandle {
   sendKey(keysym: number, code: string, down: boolean): void;
   typeText(text: string): Promise<void>;
   pasteText(text: string, terminal?: boolean): Promise<void>;
+  pressEnter(): void;
   setClipboard(text: string): void;
   focus(): void;
   reconnect(): void;
@@ -275,24 +276,34 @@ export function Pane({
           async typeText(text) {
             const connection = rfbRef.current;
             if (!connection || statusRef.current !== 'connected') return;
-            for (const keysym of textKeys(text)) {
-              if (!rfbRef.current || statusRef.current !== 'connected') break;
+            // Keysym events share one socket, so ordering is preserved without
+            // per-character delays; yield only to keep the UI responsive.
+            const keysyms = textKeys(text);
+            for (let index = 0; index < keysyms.length; index += 1) {
+              if (!rfbRef.current || statusRef.current !== 'connected') return;
+              const keysym = keysyms[index];
               rfbRef.current.sendKey(keysym, '', true);
               rfbRef.current.sendKey(keysym, '', false);
-              await delay(6);
+              if (index > 0 && index % 48 === 0) await delay(0);
             }
           },
           async pasteText(text, terminal = false) {
             const connection = rfbRef.current;
             if (!connection || statusRef.current !== 'connected') return;
             connection.clipboardPasteFrom(text);
-            await delay(140);
+            await delay(90);
             const keys = terminal
               ? [KEYS.ControlLeft, KEYS.ShiftLeft, KEYS.KeyV]
               : [KEYS.ControlLeft, KEYS.KeyV];
             const plan = chordStrokes(keys);
             for (const stroke of plan.down) rfbRef.current?.sendKey(stroke.keysym, stroke.code, true);
             for (const stroke of plan.up) rfbRef.current?.sendKey(stroke.keysym, stroke.code, false);
+          },
+          pressEnter() {
+            const connection = rfbRef.current;
+            if (!connection || statusRef.current !== 'connected') return;
+            connection.sendKey(KEYS.Enter.keysym, KEYS.Enter.code, true);
+            connection.sendKey(KEYS.Enter.keysym, KEYS.Enter.code, false);
           },
           setClipboard(text) {
             if (statusRef.current === 'connected') rfbRef.current?.clipboardPasteFrom(text);

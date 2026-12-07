@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWakeLock } from '../lib/hooks';
 import { LOCAL_MOD_LABELS, MOD_LABELS, NIRI_GROUPS, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
 import { stepScreenIndex, type MachineProfile, type RuntimeScreen, type Settings } from '../lib/model';
+import { inputChunks } from '../lib/textInput';
 import { setAppFullscreen } from '../lib/transport';
 import { ClipboardSheet } from './ClipboardSheet';
 import { Icon, LogoMark } from './Icon';
 import { Pane, type PaneHandle, type PaneStatus } from './Pane';
 import { ShortcutBar } from './ShortcutBar';
 import { ShortcutSheet } from './ShortcutSheet';
+import { QuickInput } from './QuickInput';
 import { TextSheet } from './TextSheet';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
@@ -31,6 +33,7 @@ export function Viewer({
   screens,
   gateway,
   settings,
+  onSettingsChange,
   onSettingsOpen,
   onShortcutsOpen,
   onExit,
@@ -40,6 +43,7 @@ export function Viewer({
   screens: RuntimeScreen[];
   gateway?: { username: string; password: string };
   settings: Settings;
+  onSettingsChange: (settings: Settings) => void;
   onSettingsOpen: () => void;
   onShortcutsOpen: () => void;
   onExit: () => void;
@@ -55,6 +59,7 @@ export function Viewer({
   });
   const [shortcutSheet, setShortcutSheet] = useState(false);
   const [textSheet, setTextSheet] = useState(false);
+  const [quickInput, setQuickInput] = useState(false);
   const [clipboardSheet, setClipboardSheet] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [remoteClipboard, setRemoteClipboard] = useState('');
@@ -164,6 +169,35 @@ export function Viewer({
     notify('已写入远程剪贴板。');
   };
 
+  const quickSend = async (
+    text: string,
+    options: { terminal: boolean; mode: 'paste' | 'type' },
+  ) => {
+    const handle = target();
+    if (!handle) {
+      notify('画面尚未连接。');
+      return;
+    }
+    if (options.mode === 'type') {
+      await handle.typeText(text);
+      return;
+    }
+    // Paste keeps newlines intact, so multi-line text needs one paste per
+    // line with a remote Enter in between.
+    const { paste, enter } = inputChunks(text);
+    if (!paste.length) {
+      for (let index = 0; index < enter; index += 1) handle.pressEnter();
+      return;
+    }
+    for (let index = 0; index < paste.length; index += 1) {
+      await handle.pasteText(paste[index], options.terminal);
+      if (index < paste.length - 1) handle.pressEnter();
+    }
+    for (let index = 0; index < enter - (paste.length - 1); index += 1) handle.pressEnter();
+  };
+
+  const quickEnter = () => target()?.pressEnter();
+
   const toggleFullscreen = async () => {
     try {
       const next = await setAppFullscreen(!fullscreen);
@@ -227,7 +261,7 @@ export function Viewer({
             title="输入"
             onClick={() => {
               setKeyboardOpen(false);
-              setTextSheet(true);
+              setQuickInput(true);
             }}
           >
             <Icon name="text" />
@@ -330,6 +364,25 @@ export function Viewer({
         ) : null}
       </div>
 
+      {quickInput ? (
+        <QuickInput
+          mode={settings.inputMode}
+          terminal={settings.inputTerminal}
+          sendEnter={settings.inputSendEnter}
+          onModeChange={(inputMode) => onSettingsChange({ ...settings, inputMode })}
+          onTerminalChange={(inputTerminal) => onSettingsChange({ ...settings, inputTerminal })}
+          onSendEnterChange={(inputSendEnter) => onSettingsChange({ ...settings, inputSendEnter })}
+          onSend={quickSend}
+          onEnter={quickEnter}
+          onClose={() => setQuickInput(false)}
+          onAdvanced={() => {
+            setQuickInput(false);
+            setTextSheet(true);
+          }}
+          notify={notify}
+        />
+      ) : null}
+
       {!keyboardOpen ? (
         <div className="mobile-dock">
           <button type="button" onClick={() => setKeyboardOpen(true)}>
@@ -340,9 +393,16 @@ export function Viewer({
             <Icon name="command" size={19} />
             <span>快捷键</span>
           </button>
-          <button type="button" onClick={() => setTextSheet(true)}>
+          <button
+            type="button"
+            className={quickInput ? 'is-on' : ''}
+            onClick={() => {
+              setKeyboardOpen(false);
+              setQuickInput((value) => !value);
+            }}
+          >
             <Icon name="text" size={19} />
-            <span>输入</span>
+            <span>输入法</span>
           </button>
           <button type="button" onClick={openClipboard}>
             <Icon name="clipboard" size={19} />
@@ -365,7 +425,7 @@ export function Viewer({
             onKey={sendKey}
             onText={() => {
               setKeyboardOpen(false);
-              setTextSheet(true);
+              setQuickInput(true);
             }}
             onHide={() => setKeyboardOpen(false)}
           />

@@ -284,6 +284,7 @@ export default function App() {
           screens={viewer.screens}
           gateway={viewer.gateway}
           settings={settings}
+          onSettingsChange={setSettings}
           onSettingsOpen={() => setShowSettings(true)}
           onShortcutsOpen={() => setShowShortcuts(true)}
           onExit={exit}

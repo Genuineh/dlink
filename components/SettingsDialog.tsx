@@ -134,6 +134,28 @@ export function SettingsDialog({
           checked={settings.keyboardAutoShow}
           onChange={(value) => update('keyboardAutoShow', value)}
         />
+        <div className="field">
+          <span>输入法默认方式</span>
+          <div className="segmented" role="group" aria-label="输入法默认方式">
+            {[
+              { id: 'auto', label: '自动' },
+              { id: 'paste', label: '剪贴板粘贴' },
+              { id: 'type', label: '逐字键入' },
+            ].map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className={settings.inputMode === option.id ? 'is-on' : ''}
+                onClick={() => update('inputMode', option.id as Settings['inputMode'])}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <small className="form-hint">
+            底部“输入法”面板里也可以随时切换；自动模式在检测到中文或 emoji 时改用剪贴板粘贴。
+          </small>
+        </div>
       </section>
 
       <section className="settings-section">

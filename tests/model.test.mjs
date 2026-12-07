@@ -59,6 +59,20 @@ test('settings are merged with validation and safe defaults', () => {
   assert.equal(QUALITY_PRESETS.fast.qualityLevel, 3);
 });
 
+test('input bridge preferences are validated and persisted', () => {
+  assert.equal(DEFAULT_SETTINGS.inputMode, 'auto');
+  assert.equal(DEFAULT_SETTINGS.inputTerminal, false);
+  assert.equal(DEFAULT_SETTINGS.inputSendEnter, true);
+  const merged = sanitizeSettings({ inputMode: 'paste', inputTerminal: true, inputSendEnter: false });
+  assert.equal(merged.inputMode, 'paste');
+  assert.equal(merged.inputTerminal, true);
+  assert.equal(merged.inputSendEnter, false);
+  assert.equal(sanitizeSettings({ inputMode: 'paste' }).inputMode, 'paste');
+  assert.equal(sanitizeSettings({ inputMode: 'type' }).inputMode, 'type');
+  assert.equal(sanitizeSettings({ inputMode: 'weird' }).inputMode, 'auto');
+  assert.equal(sanitizeSettings({ inputTerminal: 'yes' }).inputTerminal, false);
+});
+
 test('merging profiles updates the same pinned endpoint instead of duplicating it', () => {
   const renamed = { ...profile, name: 'Renamed' };
   const other = { ...profile, id: 'two', url: 'wss://host:6080/zyxwvuts' };

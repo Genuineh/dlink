@@ -19,6 +19,7 @@ password**; multiple physical displays on that computer switch instantly via tab
 | One computer, many screens | A computer appears once. After connecting, `HDMI-A-1` / `HDMI-A-2` tabs switch the visible display |
 | Instant screen switching | Inactive screens keep their RFB sessions, so switching back does not reconnect |
 | Local zoom | The mobile dock enters a local 1×–4× viewport; one-finger drag pans, pinch zooms, and a tap still clicks the remote |
+| Input method bridge | The dock's Input button opens a persistent input bar; the system IME composes locally, Enter sends, and the mode and terminal toggle are remembered |
 | Windows Mod substitute | Settings can map local `CapsLock`, right `Alt`, or right `Ctrl` to the remote Mod, bypassing Windows interception of `Win+…` |
 | Custom shortcuts | Record any chord, name it, and it appears in the shortcut ribbon and panel; tapping sends it to the active screen |
 | Android PC keyboard | Full QWERTY, sticky `Mod/Ctrl/Shift/Alt`, F1–F12, arrows, symbols, Esc/Tab/Enter/Backspace |
@@ -214,6 +215,10 @@ authenticate.
 - **Shortcut panel**: terminal, close, overview, fullscreen, maximize column, tabbed
   column, focus movement, workspaces, and more.
 - **Text input**: use clipboard + paste for CJK/emoji; terminals can use `Ctrl+Shift+V`.
+- **Input method bridge**: the dock's Input button opens a persistent input bar. The
+  system IME composes locally, Enter sends and clears, and `Shift+Enter` inserts a
+  newline. Mode (auto/paste/type), terminal paste, and send-Enter persist; auto mode
+  switches to clipboard paste as soon as the text contains CJK or emoji.
 - **Android physical Meta**: may be swallowed by the OS; the built-in virtual Mod and
   shortcut ribbon were verified.
 

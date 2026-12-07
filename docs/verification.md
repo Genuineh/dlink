@@ -129,6 +129,23 @@ Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
   when sending.
 - Android verification with the virtual keyboard is still pending.
 
+## 2026-12-07 input-method bridge
+
+- Added `lib/textInput.ts` (`preferClipboard`, `inputChunks`) with tests: 34 tests
+  pass, including newline splitting and CRLF normalization.
+- Replaced the modal text entry with a persistent dock bar (`QuickInput`): the
+  system IME composes in a focused `textarea`, Enter sends and clears, and
+  `Shift+Enter` inserts a newline.
+- Mode (auto/paste/type), terminal paste, and send-Enter are stored in settings
+  and survive restarts; the segmented control and checkboxes keep IME focus.
+- Multi-line paste sends one clipboard paste per line with remote Enters in
+  between; `typeText` dropped its 6 ms per-character delay and now yields only
+  every 48 keys.
+- Browser verification at 390×844: panel renders below the viewer, typing then
+  Enter clears the field, mode changes persist to localStorage, Shift+Enter
+  inserts `\n`, and Escape closes the panel.
+- Real-device IME verification on Android is still pending.
+
 ## End-to-end input test
 
 - Virtual keyboard rendered 51 keys at 369 CSS px viewport width.
