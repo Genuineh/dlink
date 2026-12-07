@@ -175,11 +175,18 @@ export const FUNCTION_ROW: string[] = [
   'PrintScreen', 'Insert', 'Home', 'PageUp', 'PageDown', 'End', 'Delete',
 ];
 
+/**
+ * Remote input-method toggle. Ctrl+Space is the default trigger for fcitx5
+ * and ibus; users with another trigger can add it as a custom shortcut.
+ */
+export const IME_TOGGLE: Shortcut = { id: 'ime-toggle', label: '中/英', keys: ['ControlLeft', 'Space'] };
+
 export const NIRI_GROUPS: ShortcutGroup[] = [
   {
     id: 'essentials',
     label: '常用',
     shortcuts: [
+      IME_TOGGLE,
       { id: 'terminal', label: '终端', keys: ['Mod', 'Enter'] },
       { id: 'close', label: '关闭窗口', keys: ['Mod', 'KeyQ'] },
       { id: 'overview', label: '总览', keys: ['Mod', 'KeyO'] },

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  IME_TOGGLE,
   KEYS,
   MOD_KEY_IDS,
   NIRI_GROUPS,
@@ -45,6 +46,15 @@ test('local Mod alternatives map to distinct physical keys', () => {
   assert.deepEqual(localModMapping('capslock'), { code: 'CapsLock', key: 'CapsLock' });
   assert.deepEqual(localModMapping('rightalt'), { code: 'AltRight', key: 'AltGraph' });
   assert.deepEqual(localModMapping('rightctrl'), { code: 'ControlRight', key: 'Control' });
+});
+
+test('the IME toggle sends Ctrl+Space', () => {
+  assert.equal(shortcutLabel(IME_TOGGLE.keys), 'Ctrl+Space');
+  assert.deepEqual(
+    resolveKeys(IME_TOGGLE.keys, 'super').map((key) => key.code),
+    ['ControlLeft', 'Space'],
+  );
+  assert.ok(NIRI_GROUPS.some((group) => group.shortcuts.includes(IME_TOGGLE)));
 });
 
 test('every shortcut points at a defined key and niri essentials exist', () => {

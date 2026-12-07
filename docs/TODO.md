@@ -215,6 +215,24 @@
 - **Related**: `components/QuickInput.tsx`, `lib/textInput.ts`, `components/Pane.tsx`, `lib/model.ts`
 - **Depends on**: T14
 
+### [T16] Input toolbar cleanup and IME toggle
+- **ID**: T16
+- **Status**: Completed
+- **Started**: 2026-12-07
+- **Priority**: Medium
+- **Owner**: Agent
+- **Description**: The keyboard ribbon was crowded with fixed niri shortcuts, the dock repeated input and clipboard entries, and there was no one-tap way to switch the remote input method between Chinese and English.
+- **Acceptance**:
+  - [x] A 中/英 button in the dock and the ribbon sends `Ctrl+Space` to the active screen
+  - [x] The ribbon shows only the IME toggle and user-defined chords
+  - [x] The mobile dock drops the duplicate input-method and clipboard entries
+  - [x] Unit tests cover the IME chord
+  - [ ] Verified on the Android device
+- **Related**: `lib/keys.ts`, `components/Viewer.tsx`, `components/ShortcutBar.tsx`, `tests/keys.test.mjs`
+- **Depends on**: T15
+- **Completed**: 2026-12-07
+- **Summary**: Added `IME_TOGGLE` (`Ctrl+Space`), replaced the fixed niri chips above the virtual keyboard with the IME toggle plus custom chords, and replaced the dock's input-method/clipboard buttons with 中/英. The full input bar stays reachable from the virtual keyboard's Text button, and the clipboard sheet from the desktop header.
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation

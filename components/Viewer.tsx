@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWakeLock } from '../lib/hooks';
-import { LOCAL_MOD_LABELS, MOD_LABELS, NIRI_GROUPS, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
+import { LOCAL_MOD_LABELS, MOD_LABELS, IME_TOGGLE, chordStrokes, resolveKeys, shortcutLabel, type Shortcut } from '../lib/keys';
 import { stepScreenIndex, type MachineProfile, type RuntimeScreen, type Settings } from '../lib/model';
 import { inputChunks } from '../lib/textInput';
 import { setAppFullscreen } from '../lib/transport';
@@ -14,11 +14,6 @@ import { ShortcutSheet } from './ShortcutSheet';
 import { QuickInput } from './QuickInput';
 import { TextSheet } from './TextSheet';
 import { VirtualKeyboard } from './VirtualKeyboard';
-
-const QUICK_SHORTCUTS: Shortcut[] = [
-  ...NIRI_GROUPS[0].shortcuts,
-  ...NIRI_GROUPS[1].shortcuts.slice(0, 4),
-];
 
 const STATUS_LABEL: Record<PaneStatus, string> = {
   connecting: '连接中',
@@ -214,10 +209,7 @@ export function Viewer({
 
   const connectedCount = screens.filter((screen) => statuses[screen.id] === 'connected').length;
   const activeStatus = active ? statuses[active.id] : undefined;
-  const quickShortcuts = useMemo(
-    () => [...settings.customShortcuts.slice(0, 4), ...QUICK_SHORTCUTS],
-    [settings.customShortcuts],
-  );
+  const quickShortcuts = useMemo(() => [IME_TOGGLE, ...settings.customShortcuts], [settings.customShortcuts]);
 
   const openClipboard = () => {
     setRemoteClipboard(active ? panes.current.get(active.id)?.remoteClipboard() ?? '' : '');
@@ -393,20 +385,9 @@ export function Viewer({
             <Icon name="command" size={19} />
             <span>快捷键</span>
           </button>
-          <button
-            type="button"
-            className={quickInput ? 'is-on' : ''}
-            onClick={() => {
-              setKeyboardOpen(false);
-              setQuickInput((value) => !value);
-            }}
-          >
+          <button type="button" onClick={() => sendShortcut(IME_TOGGLE)}>
             <Icon name="text" size={19} />
-            <span>输入法</span>
-          </button>
-          <button type="button" onClick={openClipboard}>
-            <Icon name="clipboard" size={19} />
-            <span>剪贴板</span>
+            <span>中/英</span>
           </button>
           <button type="button" className={zoom > 1.01 ? 'is-on' : ''} onClick={toggleZoom}>
             <Icon name="zoom" size={19} />

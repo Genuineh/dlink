@@ -36,9 +36,9 @@ export function ShortcutBar({
   onAll: () => void;
 }) {
   return (
-    <div className="shortcut-bar" aria-label="niri 快捷键">
+    <div className="shortcut-bar" aria-label="快捷按键">
       <span className="shortcut-bar-label">
-        <Icon name="command" size={14} /> niri
+        <Icon name="command" size={14} /> 快捷
       </span>
       <div className="shortcut-scroll">
         {shortcuts.map((shortcut) => (
