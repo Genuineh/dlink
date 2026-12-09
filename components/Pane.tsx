@@ -28,6 +28,8 @@ interface PaneProps {
   gateway?: { username: string; password: string };
   settings: Settings;
   focused: boolean;
+  /** False until this screen may open its RFB session (startup staggering). */
+  available: boolean;
   zoom: number;
   onFocus: (id: string) => void;
   onSurfaceTap: () => void;
@@ -82,6 +84,7 @@ export function Pane({
   gateway,
   settings,
   focused,
+  available,
   zoom,
   onFocus,
   onSurfaceTap,
@@ -188,6 +191,9 @@ export function Pane({
   useEffect(() => {
     const container = surfaceRef.current;
     if (!container) return;
+    // Startup staggering: the visible screen connects first so its first frame
+    // does not share Wi-Fi with the background screens' keyframes.
+    if (!available) return;
     let cancelled = false;
     let rfb: RFB | null = null;
     let retryTimer = 0;
@@ -348,7 +354,7 @@ export function Pane({
       }
       if (container) container.replaceChildren();
     };
-  }, [attempt, screen.id, screen.url, screen.fingerprint, screen.vncUsername, gateway?.username, gateway?.password]);
+  }, [attempt, available, screen.id, screen.url, screen.fingerprint, screen.vncUsername, gateway?.username, gateway?.password]);
 
   useEffect(() => {
     const rfb = rfbRef.current;

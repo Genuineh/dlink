@@ -363,6 +363,7 @@ The installer is unsigned, so SmartScreen will warn. WebView2 is required at run
 | VNC authentication fails | Prefer wayvnc on `127.0.0.1` with `enable_auth=false`; authenticate at the DLink gateway |
 | CJK input fails | Use the text panel's clipboard + paste instead of Unicode keysyms |
 | Physical Win key does nothing | Windows intercepts the combination; map Mod to Alt or use the shortcut ribbon |
+| Changing the quality preset has no visible effect | With H.264 negotiated the picture quality is chosen by wayvnc; the preset only affects the Tight/JPEG fallback |
 | Windows `Win+…` conflicts | In Settings → Input → Local Mod key, pick `CapsLock`, right `Alt`, or right `Ctrl`; holding it sends the remote `Mod` without the intercepted Win key |
 | No screen tabs | The computer has only one configured screen, or `/api/info` returned fewer screens |
 

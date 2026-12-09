@@ -171,6 +171,32 @@ Device: vivo V2502A, Android 16, arm64-v8a, 1260×2800.
 - sha256: `82983923376fe79222f0a4a09f29086ae8b8534be592c955bca8b1fe692e8c5f`
 - unsigned; SmartScreen will warn
 
+## 2026-12-09 performance baseline
+
+Measured on the gateway host (Ryzen 7 5800H, Node 26, `ws` 8.23, loopback TLS).
+
+| Path | Throughput | Small-message RTT (p50) |
+|---|---|---|
+| direct TCP | ~1.9 GiB/s | 0.021 ms |
+| through the gateway (WSS) | ~0.39 GiB/s | 0.091 ms |
+| gateway rewritten to message relay | ~0.43 GiB/s | 0.087 ms |
+
+The rewrite gains ~10% throughput and 0.004 ms, so the stream bridge stays.
+
+Encoding actually negotiated by wayvnc 0.10.2 for a 1920×1080 screen:
+
+| Client advertises | Encoding chosen | First full frame |
+|---|---|---|
+| H.264 (WebCodecs available) | `H264` | 498 KB |
+| no H.264 | `Tight` | 750 KB |
+
+There is no `Raw` fallback, so a client without WebCodecs still gets a
+compressed stream. On a static desktop a held session cost 0.3% of one host core
+and delivered 0.43 Mbps.
+
+The gateway service uses ~17 MB RSS and <0.1 s CPU after start; `kill -9` is
+followed by an automatic restart within a few seconds.
+
 ## Remaining gaps
 
 - Simple connect uses TOFU for the first certificate trust. Strict first-use

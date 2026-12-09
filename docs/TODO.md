@@ -251,6 +251,23 @@
 - **Completed**: 2026-12-09
 - **Summary**: Installed the gateway as a hardened systemd user service (17 MB RSS, `Restart=always`, journal rate limit, read-only home). Measured ~0.39 GiB/s throughput and ~0.07 ms added RTT, which is far beyond what VNC needs, so the proxy implementation was left unchanged.
 
+### [T18] Staggered screen connection for a faster first frame
+- **ID**: T18
+- **Status**: Completed
+- **Started**: 2026-12-09
+- **Priority**: Medium
+- **Owner**: Agent
+- **Description**: Every screen opened its RFB session at once, so two 1080p keyframes competed for the same Wi-Fi link and the visible screen painted roughly twice as late.
+- **Acceptance**:
+  - [x] The visible screen connects first; background screens wait for it or 1.5 s
+  - [x] Switching to a waiting screen starts its connection immediately
+  - [x] A slow or failing visible screen never blocks the others (timeout)
+  - [ ] Verified on the Android device
+- **Related**: `components/Viewer.tsx`, `components/Pane.tsx`
+- **Depends on**: T17
+- **Completed**: 2026-12-09
+- **Summary**: Added an `available` gate to `Pane` and a `connectAll` release in `Viewer`. Background screens now join after the active screen reports `connected`, or after 1.5 s, and connect at once when they become active.
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation

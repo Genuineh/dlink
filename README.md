@@ -337,6 +337,7 @@ Windows 安装包未签名，SmartScreen 会提示未知发布者。运行时需
 | VNC 认证失败 | 建议 wayvnc 使用 `127.0.0.1` + `enable_auth=false`，由 DLink 网关认证 |
 | 中文输入无效 | 使用文本面板的“剪贴板 + 粘贴”，不要逐字 keysym |
 | 物理 Win 键无反应 | Windows 系统快捷键拦截；改用 Alt 映射或屏幕快捷键条 |
+| 调整“质量预设”看不出变化 | 协商到 H.264 时画质由 wayvnc 决定；质量预设只影响 Tight/JPEG 回退路径 |
 | 没有画面标签 | 该电脑只配置了一块屏幕，或 `/api/info` 返回不足 |
 
 ## 已知限制

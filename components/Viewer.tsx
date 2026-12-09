@@ -58,6 +58,8 @@ export function Viewer({
   const [clipboardSheet, setClipboardSheet] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [remoteClipboard, setRemoteClipboard] = useState('');
+  /** Background screens start once the visible one has its first frame. */
+  const [connectAll, setConnectAll] = useState(false);
   const active = screens[Math.min(activeIndex, Math.max(0, screens.length - 1))];
 
   useWakeLock(true);
@@ -76,6 +78,18 @@ export function Viewer({
   useEffect(() => {
     if (activeIndex >= screens.length) setActiveIndex(Math.max(0, screens.length - 1));
   }, [activeIndex, screens.length]);
+
+  // Hold background screens back until the visible one is connected, with a
+  // timeout so a slow or failing screen never blocks the rest.
+  useEffect(() => {
+    if (connectAll) return;
+    const timer = window.setTimeout(() => setConnectAll(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [connectAll]);
+
+  useEffect(() => {
+    if (active && statuses[active.id] === 'connected') setConnectAll(true);
+  }, [active, statuses]);
 
   useEffect(() => {
     if (!active) return;
@@ -324,6 +338,7 @@ export function Viewer({
               gateway={gateway}
               settings={settings}
               focused={index === activeIndex}
+              available={connectAll || index === activeIndex}
               zoom={zoom}
               onFocus={() => setActiveIndex(index)}
               onSurfaceTap={() => switchScreen(1)}
