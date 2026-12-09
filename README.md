@@ -235,6 +235,66 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## 构建
 
+### 网关常驻（systemd 用户服务）
+
+`pnpm gateway` 适合调试；长期运行请装成用户服务，终端关闭、SSH 断开或进程崩溃后都会自动拉起。
+
+```bash
+DATA=$HOME/.local/share/dlink/gateway
+STATE=$HOME/.config/dlink/gateway
+
+install -d -m 0755 "$DATA" && install -d -m 0700 "$STATE"
+install -m 0644 gateway/server.mjs gateway/lib.mjs gateway/setup.mjs "$DATA/"
+install -m 0644 gateway/.state/cert.pem "$STATE/cert.pem"
+install -m 0600 gateway/.state/key.pem gateway/.state/routes.json gateway/.state/pairing.json "$STATE/"
+printf '{"name":"dlink-gateway-runtime","private":true,"type":"module","dependencies":{"ws":"^8.18.0"}}\n' > "$DATA/package.json"
+(cd "$DATA" && pnpm install --prod --ignore-scripts)
+
+install -d -m 0755 "$HOME/.config/systemd/user"
+cat > "$HOME/.config/systemd/user/dlink-gateway.service" <<'UNIT'
+[Unit]
+Description=DLink TLS 网关（wayvnc → WSS）
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/dlink/gateway
+ExecStart=/usr/bin/env node %h/.local/share/dlink/gateway/server.mjs --state %h/.config/dlink/gateway
+Restart=always
+RestartSec=3
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=default.target
+UNIT
+
+systemctl --user daemon-reload
+systemctl --user enable --now dlink-gateway.service
+loginctl enable-linger "$USER"
+```
+
+日常操作：
+
+```bash
+systemctl --user status dlink-gateway.service    # 状态与内存/CPU
+systemctl --user restart dlink-gateway.service   # 重启
+journalctl --user -u dlink-gateway.service -f    # 日志
+systemctl --user disable --now dlink-gateway.service  # 停止常驻
+```
+
+运行时是 `~/.local/share/dlink/gateway` 下的**副本**，改完仓库代码后需要重新拷贝
+`server.mjs` / `lib.mjs` / `setup.mjs` 再 restart，服务不会跟随工作区变化。
+证书与路由放在 `~/.config/dlink/gateway`；复用原来的 `cert.pem` 可让客户端已固定的
+指纹继续有效。
+
 ### Android
 
 要求：Android SDK 36、NDK 27、JDK 17。
@@ -303,6 +363,7 @@ docs/                 ADR、TODO、验证记录
 
 ## 文档
 
+- [架构决策：网关常驻与性能基线](docs/decisions/0003-gateway-user-service.md)
 - [架构决策：简单登录与屏幕标签](docs/decisions/0002-simple-gateway-login.md)
 - [原架构决策](docs/decisions/0001-vnc-client-architecture.md)
 - [验证记录](docs/verification.md)

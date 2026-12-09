@@ -259,6 +259,67 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## Build
 
+### Keep the gateway running (systemd user service)
+
+`pnpm gateway` is for debugging. For continuous use install it as a user service:
+it comes back after the terminal closes, an SSH disconnect, or a crash.
+
+```bash
+DATA=$HOME/.local/share/dlink/gateway
+STATE=$HOME/.config/dlink/gateway
+
+install -d -m 0755 "$DATA" && install -d -m 0700 "$STATE"
+install -m 0644 gateway/server.mjs gateway/lib.mjs gateway/setup.mjs "$DATA/"
+install -m 0644 gateway/.state/cert.pem "$STATE/cert.pem"
+install -m 0600 gateway/.state/key.pem gateway/.state/routes.json gateway/.state/pairing.json "$STATE/"
+printf '{"name":"dlink-gateway-runtime","private":true,"type":"module","dependencies":{"ws":"^8.18.0"}}\n' > "$DATA/package.json"
+(cd "$DATA" && pnpm install --prod --ignore-scripts)
+
+install -d -m 0755 "$HOME/.config/systemd/user"
+cat > "$HOME/.config/systemd/user/dlink-gateway.service" <<'UNIT'
+[Unit]
+Description=DLink TLS gateway (wayvnc to WSS)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/dlink/gateway
+ExecStart=/usr/bin/env node %h/.local/share/dlink/gateway/server.mjs --state %h/.config/dlink/gateway
+Restart=always
+RestartSec=3
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=default.target
+UNIT
+
+systemctl --user daemon-reload
+systemctl --user enable --now dlink-gateway.service
+loginctl enable-linger "$USER"
+```
+
+Day to day:
+
+```bash
+systemctl --user status dlink-gateway.service    # state, memory, CPU
+systemctl --user restart dlink-gateway.service   # restart
+journalctl --user -u dlink-gateway.service -f    # logs
+systemctl --user disable --now dlink-gateway.service  # stop being resident
+```
+
+The daemon runs from a **copy** under `~/.local/share/dlink/gateway`, so after
+changing the repository you must copy `server.mjs` / `lib.mjs` / `setup.mjs`
+again and restart. Certificates and routes live in `~/.config/dlink/gateway`;
+reusing the existing `cert.pem` keeps already-pinned clients valid.
+
 ### Android
 
 Requirements: Android SDK 36, NDK 27, JDK 17.
@@ -329,6 +390,7 @@ docs/                 ADRs, TODO, verification log
 
 ## Documentation
 
+- [ADR: gateway residency and performance baseline](docs/decisions/0003-gateway-user-service.md)
 - [ADR: simple login and screen tabs](docs/decisions/0002-simple-gateway-login.md)
 - [Original architecture ADR](docs/decisions/0001-vnc-client-architecture.md)
 - [Verification log](docs/verification.md)

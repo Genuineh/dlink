@@ -233,6 +233,24 @@
 - **Completed**: 2026-12-07
 - **Summary**: Added `IME_TOGGLE` (`Ctrl+Space`), replaced the fixed niri chips above the virtual keyboard with the IME toggle plus custom chords, and replaced the dock's input-method/clipboard buttons with 中/英. The full input bar stays reachable from the virtual keyboard's Text button, and the clipboard sheet from the desktop header.
 
+### [T17] Gateway residency and measured proxy baseline
+- **ID**: T17
+- **Status**: Completed
+- **Started**: 2026-12-09
+- **Priority**: High
+- **Owner**: Agent
+- **Description**: The gateway only lived as long as the terminal that started it, and the existing user units pointed at directories that were never populated. Before changing the proxy, measure whether it is actually the bottleneck.
+- **Acceptance**:
+  - [x] Gateway runs from a stable runtime copy under `~/.local/share/dlink/gateway`
+  - [x] State (cert, key, routes, pairing) served from `~/.config/dlink/gateway`; client pin unchanged
+  - [x] `dlink-gateway.service` is enabled, restarts after `kill -9`, and survives logout via linger
+  - [x] Authenticated WSS handshake reaches wayvnc and returns the RFB banner
+  - [x] Proxy throughput and round-trip overhead measured against direct TCP
+  - [ ] Optional: add a unit that owns an HDMI-A-2 backend, or drop the dead 5902 route
+- **Related**: `docs/decisions/0003-gateway-user-service.md`, `README.md`, `README.en.md`
+- **Completed**: 2026-12-09
+- **Summary**: Installed the gateway as a hardened systemd user service (17 MB RSS, `Restart=always`, journal rate limit, read-only home). Measured ~0.39 GiB/s throughput and ~0.07 ms added RTT, which is far beyond what VNC needs, so the proxy implementation was left unchanged.
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation
