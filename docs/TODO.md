@@ -246,10 +246,11 @@
   - [x] `dlink-gateway.service` is enabled, restarts after `kill -9`, and survives logout via linger
   - [x] Authenticated WSS handshake reaches wayvnc and returns the RFB banner
   - [x] Proxy throughput and round-trip overhead measured against direct TCP
-  - [ ] Optional: add a unit that owns an HDMI-A-2 backend, or drop the dead 5902 route
+  - [x] Optional: add a unit that owns an HDMI-A-2 backend, or drop the dead 5902 route
 - **Related**: `docs/decisions/0003-gateway-user-service.md`, `README.md`, `README.en.md`
 - **Completed**: 2026-12-09
 - **Summary**: Installed the gateway as a hardened systemd user service (17 MB RSS, `Restart=always`, journal rate limit, read-only home). Measured ~0.39 GiB/s throughput and ~0.07 ms added RTT, which is far beyond what VNC needs, so the proxy implementation was left unchanged.
+- **Follow-up**: the 5902 route was dead. Added `wayvnc@HDMI-A-2.service` (loopback 5902, captures `HDMI-A-2`) and fixed the `wayvnc@.service` template, which used `%I` and turned `HDMI-A-2` into `HDMI/A/2`. Both screen routes now answer with an RFB banner through authenticated WSS.
 
 ### [T18] Staggered screen connection for a faster first frame
 - **ID**: T18
