@@ -116,6 +116,12 @@ export function Pane({
   const [password, setPassword] = useState('');
   const [desktopName, setDesktopName] = useState('');
 
+  // Staggering is a one-way gate: once this screen may start, it keeps its
+  // session even after it stops being the active tab.
+  const startedRef = useRef(false);
+  if (available) startedRef.current = true;
+  const started = startedRef.current;
+
   statusRef.current = status;
 
   const applyZoom = useCallback(
@@ -193,7 +199,7 @@ export function Pane({
     if (!container) return;
     // Startup staggering: the visible screen connects first so its first frame
     // does not share Wi-Fi with the background screens' keyframes.
-    if (!available) return;
+    if (!started) return;
     let cancelled = false;
     let rfb: RFB | null = null;
     let retryTimer = 0;
@@ -354,7 +360,7 @@ export function Pane({
       }
       if (container) container.replaceChildren();
     };
-  }, [attempt, available, screen.id, screen.url, screen.fingerprint, screen.vncUsername, gateway?.username, gateway?.password]);
+  }, [attempt, started, screen.id, screen.url, screen.fingerprint, screen.vncUsername, gateway?.username, gateway?.password]);
 
   useEffect(() => {
     const rfb = rfbRef.current;
