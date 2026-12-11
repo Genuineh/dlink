@@ -8,7 +8,7 @@ Tauri 2 + Next.js + noVNC 的远程桌面客户端，面向 **niri + wayvnc**，
 Windows 和 Android。连接一台电脑只需要 **IP + 访问账号 + 密码**；一台电脑的多个
 物理屏幕用顶部标签即时切换。
 
-> 当前版本：`0.2.0` preview。已验证环境与产物见 [docs/verification.md](docs/verification.md)。
+> 当前版本：`0.3.0` preview。已验证环境与产物见 [docs/verification.md](docs/verification.md)。
 
 ## 核心功能
 
