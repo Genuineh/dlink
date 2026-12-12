@@ -19,8 +19,8 @@ password**; multiple physical displays on that computer switch instantly via tab
 | One computer, many screens | A computer appears once. After connecting, `HDMI-A-1` / `HDMI-A-2` tabs switch the visible display |
 | Instant screen switching | Inactive screens keep their RFB sessions, so switching back does not reconnect |
 | Local zoom | The mobile dock enters a local 1×–4× viewport; one-finger drag pans, pinch zooms, and a tap still clicks the remote |
-| Input method bridge | The virtual keyboard's Text button opens a persistent input bar; the system IME composes locally, Enter sends, and the mode and terminal toggle are remembered |
-| IME toggle | The 中/英 button in the dock or the shortcut ribbon sends `Ctrl+Space` to the remote desktop (the default fcitx5/ibus trigger) |
+| Input method bridge | The mobile dock's Text button or the virtual keyboard's Text button opens a persistent input bar; the system IME composes locally, Enter sends, and the mode and terminal toggle are remembered |
+| IME toggle | The 中/英 button in the shortcut ribbon or the shortcut panel sends `Ctrl+Space` to the remote desktop (the default fcitx5/ibus trigger) |
 | Windows Mod substitute | Settings can map local `CapsLock`, right `Alt`, or right `Ctrl` to the remote Mod, bypassing Windows interception of `Win+…` |
 | Custom shortcuts | Record any chord, name it, and it appears in the shortcut ribbon and panel; tapping sends it to the active screen |
 | Android PC keyboard | Full QWERTY, sticky `Mod/Ctrl/Shift/Alt`, F1–F12, arrows, symbols, Esc/Tab/Enter/Backspace |
@@ -216,12 +216,12 @@ authenticate.
 - **Shortcut panel**: terminal, close, overview, fullscreen, maximize column, tabbed
   column, focus movement, workspaces, and more.
 - **Text input**: use clipboard + paste for CJK/emoji; terminals can use `Ctrl+Shift+V`.
-- **Input method bridge**: the virtual keyboard's Text button (or the desktop header's
-  input icon) opens a persistent input bar. The system IME composes locally, Enter
+- **Input method bridge**: the mobile dock's Text button, the virtual keyboard's Text
+  button, or the desktop header's input icon opens a persistent input bar. The system IME composes locally, Enter
   sends and clears, and `Shift+Enter` inserts a newline. Mode (auto/paste/type),
   terminal paste, and send-Enter persist; auto mode switches to clipboard paste as
   soon as the text contains CJK or emoji.
-- **IME toggle**: the 中/英 button in the dock or the shortcut ribbon sends
+- **IME toggle**: the 中/英 button in the shortcut ribbon or the shortcut panel sends
   `Ctrl+Space` to the remote desktop, the default fcitx5/ibus trigger. If the remote
   IME uses another chord, record it with the panel's custom shortcut editor.
 - **Android physical Meta**: may be swallowed by the OS; the built-in virtual Mod and

@@ -400,9 +400,15 @@ export function Viewer({
             <Icon name="command" size={19} />
             <span>快捷键</span>
           </button>
-          <button type="button" onClick={() => sendShortcut(IME_TOGGLE)}>
+          <button
+            type="button"
+            onClick={() => {
+              setKeyboardOpen(false);
+              setQuickInput(true);
+            }}
+          >
             <Icon name="text" size={19} />
-            <span>中/英</span>
+            <span>文本</span>
           </button>
           <button type="button" className={zoom > 1.01 ? 'is-on' : ''} onClick={toggleZoom}>
             <Icon name="zoom" size={19} />

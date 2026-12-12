@@ -269,6 +269,23 @@
 - **Completed**: 2026-12-09
 - **Summary**: Added an `available` gate to `Pane` and a `connectAll` release in `Viewer`. Background screens now join after the active screen reports `connected`, or after 1.5 s, and connect at once when they become active.
 
+### [T19] Mobile dock quick input entry
+- **ID**: T19
+- **Status**: Completed
+- **Started**: 2026-12-12
+- **Priority**: Medium
+- **Owner**: Agent
+- **Description**: The mobile dock's 中/英 button duplicated the shortcut ribbon and shortcut panel, while the persistent text input bar stayed two taps away.
+- **Acceptance**:
+  - [x] The mobile dock opens the persistent input bar with one tap
+  - [x] 中/英 stays available in the shortcut ribbon and shortcut panel
+  - [x] Tests, typecheck, and static build pass
+  - [ ] Verified visually on the Android device
+- **Related**: `components/Viewer.tsx`, `README.md`, `README.en.md`
+- **Depends on**: T16
+- **Completed**: 2026-12-12
+- **Summary**: Replaced the mobile dock's 中/英 button with 文本, which closes the virtual keyboard and opens QuickInput. The remote IME toggle remains in the keyboard shortcut ribbon and the shortcut panel.
+
 ## Backlog
 
 ### [T6] QR pairing and certificate rotation
